@@ -49,7 +49,7 @@ SESSION_CONFIG_DEFAULTS = dict(
             step_id="step_1",
             channel_type="Twitter",
             data_path="https://raw.githubusercontent.com/.../step_1.csv",
-            delimiter=";",
+            delimiter="",  # empty = auto-detect; or set ",", ";", "\t"
             condition_col="condition",
             survey_link="https://your-platform.example/form-1",
             url_param="PROLIFIC_PID",
@@ -59,7 +59,7 @@ SESSION_CONFIG_DEFAULTS = dict(
             step_id="step_2",
             channel_type="Insta",
             data_path="https://raw.githubusercontent.com/.../step_2.csv",
-            delimiter=";",
+            delimiter="",  # empty = auto-detect; or set ",", ";", "\t"
             condition_col="condition",
             survey_link="https://your-platform.example/form-2",
             url_param="PROLIFIC_PID",

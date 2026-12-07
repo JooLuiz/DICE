@@ -3,12 +3,7 @@ from os import environ
 from session_config_steps import MAX_CONFIGURABLE_JOURNEY_STEPS
 
 SESSION_CONFIGS = [
-    dict(
-        name='Twitter',
-        app_sequence=['DICE'],
-        num_demo_participants=3,
-        channel_type="Twitter",
-    ),
+    # Instagram comes first so oTree preselects it in the /sessions "create session" dropdown.
     dict(
         name='Instagram',
         app_sequence=['DICE'],
@@ -19,6 +14,12 @@ SESSION_CONFIGS = [
         # section) are assembled into journey_steps automatically by
         # session_config_steps.build_steps_from_numbered_fields.
         # See the "Running a Real Study Without Editing Code" section in README.md.
+    ),
+    dict(
+        name='Twitter',
+        app_sequence=['DICE'],
+        num_demo_participants=3,
+        channel_type="Twitter",
     ),
     dict(
         name='Stories',
@@ -69,7 +70,7 @@ SESSION_CONFIG_DEFAULTS = dict(
     briefing = '', # '<h5>This could be your briefing</h5><p>Use HTML syntax to format your content to your liking.</p>',
     consent_form = '',
     data_path='',  # legacy single-step fallback; configure per step via Journey Steps instead
-    delimiter=';',
+    delimiter='',  # empty = detect automatically from the CSV
     sort_by='datetime',
     condition_col='condition',
     search_term = "@9GAG", #"'#Yosemite',

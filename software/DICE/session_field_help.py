@@ -36,7 +36,7 @@ FIELD_HELP = {
     "consent_form": "Custom consent HTML. Blank uses the built-in consent text.",
     "survey_link": "Legacy single-step external survey. Journey-step survey links replace it.",
     "data_path": "Legacy single-step feed file. Journey-step CSV links replace it.",
-    "delimiter": "Character that separates columns in feed CSV files.",
+    "delimiter": "Character that separates columns in feed CSV files. Leave empty to detect it automatically.",
     "sort_by": "Feed column used to order posts.",
     "condition_col": "Feed column that assigns the participant's condition.",
     "search_term": "Search text shown in feed layouts that include a search box.",

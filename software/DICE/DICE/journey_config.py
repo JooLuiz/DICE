@@ -19,7 +19,7 @@ def _default_legacy_step(session_config: Dict[str, Any]) -> JourneyStep:
         "step_id": "step_1",
         "channel_type": session_config.get("channel_type", "Twitter"),
         "data_path": session_config.get("data_path", ""),
-        "delimiter": session_config.get("delimiter", ";"),
+        "delimiter": session_config.get("delimiter", ""),
         "condition_col": session_config.get("condition_col", "condition"),
         "survey_link": session_config.get("survey_link", ""),
         "url_param": session_config.get("url_param", "PROLIFIC_PID"),

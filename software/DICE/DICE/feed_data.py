@@ -6,6 +6,9 @@ from typing import Any, Dict
 import numpy as np
 import pandas as pd
 
+from .feed_csv import read_csv_source
+from .feed_media import to_direct_image_url
+
 
 def build_feed_template(channel_type: str, use_replies_view: bool = False) -> str:
     suffix = "_Replies" if use_replies_view else ""
@@ -15,22 +18,22 @@ def build_feed_template(channel_type: str, use_replies_view: bool = False) -> st
 def read_feed(path: str, delimiter: str) -> pd.DataFrame:
     if re.match(r"^https?://\S+", path):
         if "github" in path:
-            return pd.read_csv(path, sep=delimiter)
+            return read_csv_source(path, delimiter)
         if "docs.google.com/spreadsheets" in path:
             sheet_id = path.split("/d/")[1].split("/")[0]
             gid = "0"
             if "gid=" in path:
                 gid = path.split("gid=")[1].split("&")[0].split("#")[0]
             export_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv&gid={gid}"
-            return pd.read_csv(export_url, sep=delimiter)
+            return read_csv_source(export_url, delimiter)
         if "drive.google.com" in path:
             if "/uc?" in path:
-                return pd.read_csv(path, sep=delimiter)
+                return read_csv_source(path, delimiter)
             file_id = path.split("/")[-2]
             download_url = f"https://drive.google.com/uc?id={file_id}"
-            return pd.read_csv(download_url, sep=delimiter)
+            return read_csv_source(download_url, delimiter)
         raise ValueError("Unrecognized URL format")
-    return pd.read_csv(path, sep=delimiter)
+    return read_csv_source(path, delimiter)
 
 
 def is_url(value: Any) -> bool:
@@ -75,7 +78,9 @@ def preprocess_feed(dataframe: pd.DataFrame, step_config: Dict[str, Any]) -> pd.
     dataframe["replies"] = dataframe["replies"].fillna(0).astype(int)
     dataframe["reposts"] = dataframe["reposts"].fillna(0).astype(int)
     dataframe["likes"] = dataframe["likes"].fillna(0).astype(int)
-    dataframe["media"] = dataframe["media"].astype(str).str.replace("'|,", "", regex=True)
+    dataframe["media"] = dataframe["media"].astype(str).str.replace(r"'|,|\[|\]", "", regex=True).str.strip()
+    dataframe["media"] = dataframe["media"].apply(to_direct_image_url)
+    dataframe["user_image"] = dataframe["user_image"].apply(to_direct_image_url)
     dataframe["pic_available"] = np.where(dataframe["media"].str.contains("http", na=False), True, False)
     dataframe["profile_pic_available"] = dataframe["user_image"].apply(is_url)
     dataframe["icon"] = dataframe["username"].str[:2].str.title()
