@@ -81,9 +81,15 @@ pivot and the "see the full answer" popover. The wide CSV export has no such tru
         <td>
           <button class="btn btn-secondary btn-lg" id="btn-refresh">↻</button>
         </td>
-        <td style="width: 12ch">
-          <a href="{% url 'ExportSessionWide' session.code %}?token={{ DATA_EXPORT_HASH }}">Plain</a> |
-          <a href="{% url 'ExportSessionWide' session.code %}?token={{ DATA_EXPORT_HASH }}&excel=1">Excel</a>
+        <td style="width: 22ch">
+          <!-- CSV = zip of researcher tables, XLSX = same tables in one workbook (DICE/research_export).
+               Raw = oTree's wide CSV, kept for reproducibility. -->
+          <a href="{% url 'ExportSessionResearch' session.code 'zip' %}?token={{ DATA_EXPORT_HASH }}">CSV</a> |
+          <a href="{% url 'ExportSessionResearch' session.code 'xlsx' %}?token={{ DATA_EXPORT_HASH }}">XLSX</a>
+          <br>
+          <small>
+            <a class="text-muted" href="{% url 'ExportSessionWide' session.code %}?token={{ DATA_EXPORT_HASH }}&excel=1">Raw (oTree)</a>
+          </small>
         </td>
       </tr>
       <tr>

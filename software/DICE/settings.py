@@ -106,6 +106,10 @@ DYNAMIC_ROOM_CREATE = 'DICE.dynamic_rooms.create_room_from_submission'
 DYNAMIC_ROOM_DELETE = 'DICE.dynamic_rooms.delete_dynamic_room'
 ROOM_START_PRESENTATION = 'DICE.dynamic_rooms.room_start_presentation'
 SESSION_FIELD_HELP = 'session_field_help.help_text'
+# Data tab exports: readable file names and the researcher xlsx / zip-of-CSVs downloads.
+EXPORT_FILE_BASE_NAME = 'DICE.research_export.export_base_name_for'
+RESEARCH_EXPORT_XLSX = 'DICE.research_export.build_research_xlsx'
+RESEARCH_EXPORT_ZIP = 'DICE.research_export.build_research_zip'
 
 PARTICIPANT_FIELDS = [
     'finished',

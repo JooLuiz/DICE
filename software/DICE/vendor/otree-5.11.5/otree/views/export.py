@@ -39,15 +39,39 @@ class Export(cbv.AdminView):
         )
 
 
-def get_csv_http_response(buffer: StringIO, filename_prefix) -> Response:
+def get_csv_http_response(buffer: StringIO, filename_prefix, filename=None) -> Response:
     buffer.seek(0)
     response = Response(buffer.read())
     date = datetime.date.today().isoformat()
     response.headers['Content-Type'] = 'text/csv'
-    response.headers[
-        'Content-Disposition'
-    ] = f'attachment; filename="{filename_prefix}-{date}.csv"'
+    response.headers['Content-Disposition'] = (
+        f'attachment; filename="{filename or f"{filename_prefix}-{date}.csv"}"'
+    )
     return response
+
+
+def _session_export_filename(code, suffix):
+    """DICE: '{study}_{session_code}_{date}_{suffix}' via the EXPORT_FILE_BASE_NAME hook, else None."""
+    from otree.room import _setting_callable
+
+    try:
+        base_name_for = _setting_callable('EXPORT_FILE_BASE_NAME')
+        if base_name_for is None:
+            return None
+        return f'{base_name_for(code)}_{suffix}'
+    except Exception:
+        # A naming problem must never block the raw export; fall back to oTree's default name.
+        return None
+
+
+RESEARCH_EXPORT_FORMATS = {
+    # fmt in the URL -> (settings hook name, content type)
+    'xlsx': (
+        'RESEARCH_EXPORT_XLSX',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ),
+    'zip': ('RESEARCH_EXPORT_ZIP', 'application/zip'),
+}
 
 
 class ExportSessionWide(HTTPEndpoint):
@@ -67,7 +91,35 @@ class ExportSessionWide(HTTPEndpoint):
             # BOM
             buf.write(BOM)
         otree.export.export_wide(buf, session_code=code)
-        return get_csv_http_response(buf, 'all_apps_wide')
+        filename = _session_export_filename(code, 'all_apps_wide.csv')
+        return get_csv_http_response(buf, 'all_apps_wide', filename=filename)
+
+
+class ExportSessionResearch(HTTPEndpoint):
+    '''DICE: researcher-friendly session export (xlsx workbook or zip of CSVs), used by data page'''
+
+    url_pattern = '/ExportSessionResearch/{code}/{fmt}'
+
+    def get(self, request):
+        from otree.room import _setting_callable
+
+        if request.query_params.get('token') != otree.common.DATA_EXPORT_HASH:
+            return Response(status_code=400, content="Missing or incorrect auth token")
+        export_format = RESEARCH_EXPORT_FORMATS.get(request.path_params['fmt'])
+        if export_format is None:
+            return Response(status_code=404, content="Unknown export format")
+        hook_name, content_type = export_format
+        build_export = _setting_callable(hook_name)
+        if build_export is None:
+            return Response(status_code=404, content=f"{hook_name} is not configured")
+        if not Session.objects_filter(code=request.path_params['code']).first():
+            return Response(status_code=404, content="Session not found")
+        filename, content = build_export(request.path_params['code'])
+        return Response(
+            content,
+            media_type=content_type,
+            headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+        )
 
 
 class ExportPageTimes(HTTPEndpoint):

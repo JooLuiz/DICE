@@ -126,3 +126,22 @@ full-height {
 .carousel-control-prev-icon{
     filter: invert(100%);
 }
+/* Likert scale: options always on one row, shrinking evenly on narrow screens */
+.likert-scale {
+    gap: 0.25rem;
+}
+.likert-option {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.likert-option .form-check-input {
+    float: none;
+    margin: 0;
+}
+.likert-option .form-check-label {
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}

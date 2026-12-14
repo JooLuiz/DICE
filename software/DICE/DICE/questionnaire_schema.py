@@ -87,7 +87,16 @@ def _normalize_question(raw_question: Dict[str, Any], step_id: str, question_ind
 
 
 def normalize_questionnaire_questions(raw_questions: Optional[List[Dict[str, Any]]], step_id: str) -> List[Dict[str, Any]]:
-    return [
+    questions = [
         _normalize_question(raw_question=raw_question, step_id=step_id, question_index=question_index)
         for question_index, raw_question in enumerate(raw_questions or [])
     ]
+    # Answers are stored and exported per (step, question_id), so ids must be unique in a step.
+    seen_ids = set()
+    for question in questions:
+        if question["question_id"] in seen_ids:
+            raise ValueError(
+                f"Step '{step_id}' has more than one question with question_id '{question['question_id']}'."
+            )
+        seen_ids.add(question["question_id"])
+    return questions
