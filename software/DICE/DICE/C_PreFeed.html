@@ -1,0 +1,35 @@
+{{ block scripts }}
+{{ endblock }}
+
+{{ block global_styles  }}
+<link rel="stylesheet" href="{% static 'css/styles.css' %}">
+<link rel="shortcut icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}">
+{{ endblock }}
+
+
+{{ block content }}
+<body class="bg-light.bg-gradient">
+
+    <div class="container">
+        <div class="row justify-content-center mt-5">
+            <div class="col-sm-10 col-md-10 col-lg-8">
+                <!-- Pre-feed card: researcher-written lead-in before this step's feed -->
+                <div class="card rounded mt-3 shadow-lg">
+                    <div class="card-body p-5">
+                        {{ if prefeed_title }}
+                        <h4 class="mb-4">{{ prefeed_title|escape }}</h4>
+                        {{ endif }}
+
+                        {{ prefeed_message }}
+
+                        <div class="d-flex justify-content-center mt-5 mb-3">
+                            <button class="btn btn-success shadow" type="submit" id="submitButton">
+                                {{ ui.intro_start }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{{ endblock }}

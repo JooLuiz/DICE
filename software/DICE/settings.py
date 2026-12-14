@@ -91,7 +91,10 @@ SESSION_CONFIG_DEFAULTS = dict(
     **{
         f"step_{slot_index}_{suffix}": ""
         for slot_index in range(1, MAX_CONFIGURABLE_JOURNEY_STEPS + 1)
-        for suffix in ("feed_csv_url", "survey_link", "questionnaire_json", "questionnaire_title")
+        for suffix in (
+            "feed_csv_url", "survey_link", "questionnaire_json", "questionnaire_title",
+            "prefeed_title", "prefeed_message",
+        )
     },
 )
 

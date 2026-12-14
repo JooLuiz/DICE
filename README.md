@@ -74,6 +74,24 @@ Notes:
 - Platforms that support callback redirects can return to DICE automatically using the configured return parameter.
 - For platforms that do not support fully automatic callbacks (common with Google Forms), participants can still continue with the manual fallback button shown on the bridge page.
 
+### Pre-Feed Page (optional, per step)
+
+A step that shows a feed can show a short lead-in page first, so participants are not dropped
+into the feed abruptly. Set `prefeed_title` and/or `prefeed_message` on the step (HTML is
+accepted in the message). The page has a single button labelled with the session language's
+Start text (`Start` / `Começar`). Leave both blank, or omit them, and the step goes straight to
+the feed as before. Steps without a feed never show this page.
+
+```python
+dict(
+    step_id="step_1",
+    channel_type="Insta",
+    data_path="https://raw.githubusercontent.com/.../step_1.csv",
+    prefeed_title="Next, you will see a social media feed",
+    prefeed_message="<p>Scroll through the posts as you normally would.</p>",
+),
+```
+
 ### In-System Questionnaires (optional, per step)
 
 Instead of redirecting to an external survey tool, a step can render its questionnaire directly
@@ -176,6 +194,10 @@ channel.
    - *Feed, then an external survey*: a Feed CSV link and an **External survey link** (e.g.
      Qualtrics).
    - *Feed only*, *Questions inside the study only* or *External survey only*.
+
+   Every step with a feed also has optional **Pre-feed title** and **Pre-feed message** fields.
+   When either is filled in, a page with that text and a Start button is shown just before
+   the feed; leave both blank to go straight to the feed.
 
    At least one step is required; there is no implicit default feed. Missing fields and
    unreadable questions JSON are reported in plain language before the session is created.

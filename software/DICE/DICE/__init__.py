@@ -20,6 +20,7 @@ from .questionnaire_bridge import (
 )
 from .questionnaire_models import feed_round_export_suffix, questionnaire_response_export_rows
 from .pages_questionnaire import E_Questionnaire
+from .pages_prefeed import C_PreFeed
 from .player_round_identity import assign_round_identity
 from .ui_strings import (
     get_consent_default_template,
@@ -327,7 +328,7 @@ class D_Debrief(Page):
         return get_debrief_context(player)
 
 
-page_sequence = [A_Intro, B_Briefing, C_Feed, D_Redirect, E_Questionnaire, D_Debrief]
+page_sequence = [A_Intro, B_Briefing, C_PreFeed, C_Feed, D_Redirect, E_Questionnaire, D_Debrief]
 
 
 def custom_export(players):

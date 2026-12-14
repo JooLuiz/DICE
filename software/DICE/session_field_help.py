@@ -18,6 +18,8 @@ FIELD_HELP = {
     "step_survey_link": "External questionnaire opened after this step. Leave blank for in-study questions.",
     "step_questionnaire_json": "Questions shown inside the study after this step. Leave blank for an external survey.",
     "step_questionnaire_title": "Heading on the in-study questionnaire. Blank uses the session-language default.",
+    "step_prefeed_title": "Optional heading on a page shown just before this step's feed. Leave both pre-feed fields blank to go straight to the feed.",
+    "step_prefeed_message": "Optional text on that same page, e.g. what the participant is about to see. HTML is accepted. The button reads Start (Começar in Portuguese).",
     "title": "Researcher's title on the consent form, such as Dr.",
     "full_name": "Researcher's name on the consent form and debrief contact.",
     "eMail": "Contact email on the consent form and debrief page.",
@@ -83,6 +85,8 @@ _STEP_HELP_KEYS = {
     "survey_link": "step_survey_link",
     "questionnaire_json": "step_questionnaire_json",
     "questionnaire_title": "step_questionnaire_title",
+    "prefeed_title": "step_prefeed_title",
+    "prefeed_message": "step_prefeed_message",
 }
 
 

@@ -42,6 +42,21 @@ class JourneyTitleNormalizationTests(unittest.TestCase):
         )
         self.assertEqual(steps[0]["questionnaire_title"], "Feedback")
 
+    def test_prefeed_fields_default_to_blank_and_are_stripped(self):
+        # Optional: a step without pre-feed text resolves to "" and shows no pre-feed page.
+        steps = resolve_journey_steps(
+            {
+                "journey_steps": [
+                    {"step_id": "step_1", "data_path": "a.csv"},
+                    {"step_id": "step_2", "data_path": "b.csv", "prefeed_title": "  Next  "},
+                ],
+            },
+            max_supported_steps=6,
+        )
+        self.assertEqual(steps[0]["prefeed_title"], "")
+        self.assertEqual(steps[0]["prefeed_message"], "")
+        self.assertEqual(steps[1]["prefeed_title"], "Next")
+
 
 class NumberedFieldTitleTests(unittest.TestCase):
     def test_copies_title_onto_a_questionnaire_only_step(self):
@@ -60,6 +75,23 @@ class NumberedFieldTitleTests(unittest.TestCase):
         # A heading without questions, a feed, or a survey link is an unused slot.
         steps = build_steps_from_numbered_fields(
             {"step_1_questionnaire_title": "Unused heading"}
+        )
+        self.assertEqual(steps, [])
+
+    def test_copies_prefeed_text_onto_a_feed_step(self):
+        steps = build_steps_from_numbered_fields(
+            {
+                "step_1_feed_csv_url": "https://example.org/feed.csv",
+                "step_1_prefeed_title": "  Get ready  ",
+                "step_1_prefeed_message": "<p>Scroll as usual.</p>",
+            }
+        )
+        self.assertEqual(steps[0]["prefeed_title"], "Get ready")
+        self.assertEqual(steps[0]["prefeed_message"], "<p>Scroll as usual.</p>")
+
+    def test_prefeed_text_alone_does_not_create_a_step(self):
+        steps = build_steps_from_numbered_fields(
+            {"step_1_prefeed_title": "Get ready", "step_1_prefeed_message": "Hi"}
         )
         self.assertEqual(steps, [])
 

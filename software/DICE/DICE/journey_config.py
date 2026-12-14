@@ -31,6 +31,8 @@ def _default_legacy_step(session_config: Dict[str, Any]) -> JourneyStep:
         "questionnaire_id": session_config.get("questionnaire_id", ""),
         "questionnaire_title": session_config.get("questionnaire_title", ""),
         "questionnaire_questions": session_config.get("questionnaire_questions", []),
+        "prefeed_title": session_config.get("prefeed_title", ""),
+        "prefeed_message": session_config.get("prefeed_message", ""),
     }
 
 
@@ -49,6 +51,9 @@ def _normalize_step(raw_step: Dict[str, Any], step_index: int, session_config: D
     normalized_step["questionnaire_mode"] = str(normalized_step.get("questionnaire_mode") or "external")
     normalized_step["questionnaire_id"] = str(normalized_step.get("questionnaire_id") or "")
     normalized_step["questionnaire_title"] = str(normalized_step.get("questionnaire_title") or "").strip()
+    # Optional text for the page shown before this step's feed; both blank means no page.
+    normalized_step["prefeed_title"] = str(normalized_step.get("prefeed_title") or "").strip()
+    normalized_step["prefeed_message"] = str(normalized_step.get("prefeed_message") or "").strip()
     normalized_step["questionnaire_questions"] = normalize_questionnaire_questions(
         raw_questions=normalized_step.get("questionnaire_questions"),
         step_id=normalized_step["step_id"],

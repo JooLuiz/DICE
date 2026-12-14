@@ -23,6 +23,20 @@ fields of another type are never submitted.
         </select>
       </div>
 
+      <div class="mb-2" data-part="feed" data-optional>
+        <label class="col-form-label"><b>Pre-feed title (optional)</b></label>
+        <input type="text" class="form-control" data-field="prefeed_title"
+               placeholder="e.g. Next, you will see a social media feed">
+        <div class="session-field-help">{{ field_help.step_prefeed_title }}</div>
+      </div>
+
+      <div class="mb-2" data-part="feed" data-optional>
+        <label class="col-form-label"><b>Pre-feed message (optional)</b></label>
+        <textarea class="form-control" rows="3" data-field="prefeed_message"
+                  placeholder="&lt;p&gt;Scroll through the posts as you normally would.&lt;/p&gt;"></textarea>
+        <div class="session-field-help">{{ field_help.step_prefeed_message }}</div>
+      </div>
+
       <div class="mb-2" data-part="feed">
         <label class="col-form-label"><b>Feed CSV link</b> <span class="text-danger">*</span></label>
         <input type="text" class="form-control" data-field="feed_csv_url" data-label="Feed CSV link"

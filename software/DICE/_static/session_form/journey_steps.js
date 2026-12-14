@@ -15,7 +15,10 @@
 (function () {
     'use strict';
 
-    const STEP_FIELDS = ['feed_csv_url', 'survey_link', 'questionnaire_json', 'questionnaire_title'];
+    const STEP_FIELDS = [
+        'feed_csv_url', 'survey_link', 'questionnaire_json', 'questionnaire_title',
+        'prefeed_title', 'prefeed_message',
+    ];
     const PARTS_BY_TYPE = {
         feed_questions: ['feed', 'questions'],
         feed_survey: ['feed', 'survey'],
@@ -40,6 +43,8 @@
                 survey: span.dataset.survey || '',
                 questions: span.dataset.questions || '',
                 title: span.dataset.title || '',
+                prefeedTitle: span.dataset.prefeedTitle || '',
+                prefeedMessage: span.dataset.prefeedMessage || '',
             };
         });
     }
@@ -69,6 +74,8 @@
             survey_link: initial.survey,
             questionnaire_json: initial.questions,
             questionnaire_title: initial.title,
+            prefeed_title: initial.prefeedTitle,
+            prefeed_message: initial.prefeedMessage,
         };
         slot.querySelector('.journey-slot-number').textContent = String(slotNumber);
         slot.querySelectorAll('[data-field]').forEach(function (input) {
@@ -98,7 +105,7 @@
         initialSlots.forEach(function (initial, index) {
             if (initial.feed || initial.survey || initial.questions) lastUsed = index + 1;
         });
-        const empty = { feed: '', survey: '', questions: '', title: '' };
+        const empty = { feed: '', survey: '', questions: '', title: '', prefeedTitle: '', prefeedMessage: '' };
         for (let n = 1; n <= Math.max(1, lastUsed); n++) {
             list.appendChild(buildSlot(configName, n, initialSlots[n - 1] || empty));
         }

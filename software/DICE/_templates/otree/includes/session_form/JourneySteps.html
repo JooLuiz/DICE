@@ -5,7 +5,8 @@ JourneySlotTemplate.html. This file only carries each slot's starting values (wr
 slot because ibis cannot build a field name like "step_" + n + "_feed_csv_url") and the
 add-step button. The number of spans is the step limit used by journey_steps.js; it must equal
 MAX_CONFIGURABLE_JOURNEY_STEPS (checked by tests/test_session_form_fields.py). Posted names stay
-{config}.step_N_{feed_csv_url|survey_link|questionnaire_json|questionnaire_title}; see
+{config}.step_N_{feed_csv_url|survey_link|questionnaire_json|questionnaire_title|
+prefeed_title|prefeed_message}; see
 session_config_steps.py for how they become steps.
 -->
 <fieldset class="session-form-section">
@@ -59,12 +60,12 @@ session_config_steps.py for how they become steps.
 
   <div class="journey-steps" data-config-name="{{ config.name }}">
     <div class="journey-initial" hidden>
-      <span data-feed="{{ config.step_1_feed_csv_url|escape }}" data-survey="{{ config.step_1_survey_link|escape }}" data-questions="{{ config.step_1_questionnaire_json|escape }}" data-title="{{ config.step_1_questionnaire_title|escape }}"></span>
-      <span data-feed="{{ config.step_2_feed_csv_url|escape }}" data-survey="{{ config.step_2_survey_link|escape }}" data-questions="{{ config.step_2_questionnaire_json|escape }}" data-title="{{ config.step_2_questionnaire_title|escape }}"></span>
-      <span data-feed="{{ config.step_3_feed_csv_url|escape }}" data-survey="{{ config.step_3_survey_link|escape }}" data-questions="{{ config.step_3_questionnaire_json|escape }}" data-title="{{ config.step_3_questionnaire_title|escape }}"></span>
-      <span data-feed="{{ config.step_4_feed_csv_url|escape }}" data-survey="{{ config.step_4_survey_link|escape }}" data-questions="{{ config.step_4_questionnaire_json|escape }}" data-title="{{ config.step_4_questionnaire_title|escape }}"></span>
-      <span data-feed="{{ config.step_5_feed_csv_url|escape }}" data-survey="{{ config.step_5_survey_link|escape }}" data-questions="{{ config.step_5_questionnaire_json|escape }}" data-title="{{ config.step_5_questionnaire_title|escape }}"></span>
-      <span data-feed="{{ config.step_6_feed_csv_url|escape }}" data-survey="{{ config.step_6_survey_link|escape }}" data-questions="{{ config.step_6_questionnaire_json|escape }}" data-title="{{ config.step_6_questionnaire_title|escape }}"></span>
+      <span data-feed="{{ config.step_1_feed_csv_url|escape }}" data-survey="{{ config.step_1_survey_link|escape }}" data-questions="{{ config.step_1_questionnaire_json|escape }}" data-title="{{ config.step_1_questionnaire_title|escape }}" data-prefeed-title="{{ config.step_1_prefeed_title|escape }}" data-prefeed-message="{{ config.step_1_prefeed_message|escape }}"></span>
+      <span data-feed="{{ config.step_2_feed_csv_url|escape }}" data-survey="{{ config.step_2_survey_link|escape }}" data-questions="{{ config.step_2_questionnaire_json|escape }}" data-title="{{ config.step_2_questionnaire_title|escape }}" data-prefeed-title="{{ config.step_2_prefeed_title|escape }}" data-prefeed-message="{{ config.step_2_prefeed_message|escape }}"></span>
+      <span data-feed="{{ config.step_3_feed_csv_url|escape }}" data-survey="{{ config.step_3_survey_link|escape }}" data-questions="{{ config.step_3_questionnaire_json|escape }}" data-title="{{ config.step_3_questionnaire_title|escape }}" data-prefeed-title="{{ config.step_3_prefeed_title|escape }}" data-prefeed-message="{{ config.step_3_prefeed_message|escape }}"></span>
+      <span data-feed="{{ config.step_4_feed_csv_url|escape }}" data-survey="{{ config.step_4_survey_link|escape }}" data-questions="{{ config.step_4_questionnaire_json|escape }}" data-title="{{ config.step_4_questionnaire_title|escape }}" data-prefeed-title="{{ config.step_4_prefeed_title|escape }}" data-prefeed-message="{{ config.step_4_prefeed_message|escape }}"></span>
+      <span data-feed="{{ config.step_5_feed_csv_url|escape }}" data-survey="{{ config.step_5_survey_link|escape }}" data-questions="{{ config.step_5_questionnaire_json|escape }}" data-title="{{ config.step_5_questionnaire_title|escape }}" data-prefeed-title="{{ config.step_5_prefeed_title|escape }}" data-prefeed-message="{{ config.step_5_prefeed_message|escape }}"></span>
+      <span data-feed="{{ config.step_6_feed_csv_url|escape }}" data-survey="{{ config.step_6_survey_link|escape }}" data-questions="{{ config.step_6_questionnaire_json|escape }}" data-title="{{ config.step_6_questionnaire_title|escape }}" data-prefeed-title="{{ config.step_6_prefeed_title|escape }}" data-prefeed-message="{{ config.step_6_prefeed_message|escape }}"></span>
     </div>
     <div class="journey-slot-list"></div>
     <button type="button" class="btn btn-outline-primary btn-sm journey-add-step">+ Add step</button>
