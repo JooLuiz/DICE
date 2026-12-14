@@ -395,6 +395,46 @@ class WSCreateDemoSession(BaseCreateSession):
         )
 
 
+def modified_config_fields(config, form_data: dict):
+    """Returns (changed config fields, field errors) for a create-session submission.
+
+    - Missing fields keep their settings.py value, so tests and callers can omit fields.
+    - Booleans: missing means False, because HTML & serializeArray omit unchecked boxes.
+    - Text fields: a posted value is used as is, so a blank clears the field.
+    - Number fields: a blank keeps the settings.py value; a non-number is a field error.
+    """
+    modified = {}
+    for field in config.editable_fields():
+        html_field_name = config.html_field_name(field)
+        old_value = config[field]
+
+        if isinstance(old_value, bool):
+            new_value = bool(form_data.get(html_field_name))
+        elif html_field_name not in form_data:
+            continue
+        elif type(old_value) is str:
+            new_value = str(form_data[html_field_name])
+        else:
+            new_value_raw = form_data[html_field_name]
+            if new_value_raw == '':
+                continue
+            try:
+                # don't use isinstance because that will catch bool also
+                if type(old_value) is int:
+                    # in case someone enters 1.0 instead of 1
+                    new_value = int(float(new_value_raw))
+                else:
+                    new_value = type(old_value)(new_value_raw)
+            except (TypeError, ValueError, ArithmeticError):
+                # e.g. "ten" typed into a number field: answer with a field
+                # message instead of an unhandled exception.
+                return {}, {field: ['Must be a number']}
+
+        if old_value != new_value:
+            modified[field] = new_value
+    return modified, {}
+
+
 class WSCreateSession(BaseCreateSession):
     def group_name(self, **kwargs):
         return 'create_session'
@@ -416,36 +456,12 @@ class WSCreateSession(BaseCreateSession):
         if is_mturk:
             num_participants *= settings.MTURK_NUM_PARTICIPANTS_MULTIPLE
 
-        modified_session_config_fields = {}
-
-        for field in config.editable_fields():
-            html_field_name = config.html_field_name(field)
-            old_value = config[field]
-
-            # to allow concise unit tests, we can simply omit any fields we don't
-            # want to change. this allows us to write more concise
-            # unit tests.
-            # EXCEPT for boolean fields -- omitting
-            # it means we turn it off.
-            # ideally we could interpret omitted boolean fields as unchanged
-            # and False as unchecked, but HTML & serializeArray omits
-            # unchecked checkboxes from form data.
-
-            if isinstance(old_value, bool):
-                new_value = bool(form_data.get(html_field_name))
-                if old_value != new_value:
-                    modified_session_config_fields[field] = new_value
-            else:
-                new_value_raw = form_data.get(html_field_name, '')
-                if new_value_raw != '':
-                    # don't use isinstance because that will catch bool also
-                    if type(old_value) is int:
-                        # in case someone enters 1.0 instead of 1
-                        new_value = int(float(new_value_raw))
-                    else:
-                        new_value = type(old_value)(new_value_raw)
-                    if old_value != new_value:
-                        modified_session_config_fields[field] = new_value
+        modified_session_config_fields, field_errors = modified_config_fields(
+            config, form_data
+        )
+        if field_errors:
+            await self.send_json({'validation_errors': field_errors})
+            return
 
         use_browser_bots = modified_session_config_fields.get(
             'use_browser_bots', config.get('use_browser_bots', False)

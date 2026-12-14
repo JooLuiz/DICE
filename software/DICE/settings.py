@@ -64,14 +64,13 @@ SESSION_CONFIG_DEFAULTS = dict(
     default_return_strategy = 'auto_or_manual',
     dwell_threshold = 75,
     story_duration = 7,
-    url_param = 'PROLIFIC_PID',
+    url_param = 'participant_id',
     skip_intro = False,
     skip_briefing = False,
     briefing = '', # '<h5>This could be your briefing</h5><p>Use HTML syntax to format your content to your liking.</p>',
     consent_form = '',
     data_path='',  # legacy single-step fallback; configure per step via Journey Steps instead
     delimiter='',  # empty = detect automatically from the CSV
-    sort_by='datetime',
     condition_col='condition',
     search_term = "@9GAG", #"'#Yosemite',
     language = 'pt-br',  # 'en' — translates fixed UI; set briefing/consent_form/study_name/CSV in target language

@@ -30,6 +30,20 @@ class SessionFieldHelpTests(unittest.TestCase):
         self.assertLess(help_at, input_at)
         self.assertIn(help_text("study_name"), html)
 
+    def test_labels_are_exposed_next_to_the_help_catalog(self):
+        self.assertEqual(help_text.labels["eMail"], "Contact email")
+        self.assertEqual(help_text.labels["skip_intro"], "Show consent page")
+
+    def test_removed_sort_by_has_no_help(self):
+        self.assertEqual(help_text("sort_by"), "")
+
+    def test_redirect_delay_help_matches_the_stored_unit(self):
+        # The stored field is in milliseconds; only the form's proxy input is in seconds.
+        self.assertIn("Milliseconds", help_text("bridge_redirect_delay_ms"))
+        self.assertIn("(ms)", help_text.labels["bridge_redirect_delay_ms"])
+        self.assertIn("Seconds", help_text("bridge_redirect_delay_seconds"))
+        self.assertIn("(seconds)", help_text.labels["bridge_redirect_delay_seconds"])
+
     def test_journey_slot_uses_the_shared_step_explanation(self):
         self.assertEqual(
             help_text("step_3_questionnaire_title"),
@@ -47,10 +61,14 @@ class CreateSessionHelpPresentationTests(unittest.TestCase):
         self.assertIn('data-bs-title="{{ field_help.session_config }}"', template)
         self.assertIn('data-bs-title="{{ field_help.num_participants }}"', template)
         self.assertIn('data-bs-title="{{ field_help.label }}"', template)
+        study_info = Path(__file__).resolve().parents[1].joinpath(
+            "_templates", "otree", "includes", "session_form", "StudyInfo.html"
+        ).read_text(encoding="utf-8")
         self.assertIn(
             '<div class="session-field-help">{{ field_help.language }}</div>',
-            template,
+            study_info,
         )
+
     def test_sessions_table_shows_study_name_and_label(self):
         template = Path(__file__).resolve().parents[1].joinpath(
             "_templates", "otree", "Sessions.html"

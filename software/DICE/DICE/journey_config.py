@@ -22,7 +22,7 @@ def _default_legacy_step(session_config: Dict[str, Any]) -> JourneyStep:
         "delimiter": session_config.get("delimiter", ""),
         "condition_col": session_config.get("condition_col", "condition"),
         "survey_link": session_config.get("survey_link", ""),
-        "url_param": session_config.get("url_param", "PROLIFIC_PID"),
+        "url_param": session_config.get("url_param", "participant_id"),
         "topics": session_config.get("topics", True),
         "show_cta": session_config.get("show_cta", False),
         "search_term": session_config.get("search_term", "@9GAG"),

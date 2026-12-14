@@ -1,0 +1,58 @@
+<!--
+"Participant flow" section of the create-session form; included per config.
+skip_intro / skip_briefing are shown as positive "Show ..." checkboxes. The visible box has no
+name; proxy_fields.js writes the inverted value into the hidden input that oTree reads
+("1" = skip, "" = show).
+-->
+<fieldset class="session-form-section">
+  <legend>Participant flow</legend>
+
+  <div class="form-check mb-1">
+    <input class="form-check-input" type="checkbox" id="{{ config.name }}-show-consent"
+           data-invert-into="{{ config.html_field_name('skip_intro') }}"
+           {% if config.skip_intro %}{% else %}checked{% endif %}>
+    <label class="form-check-label" for="{{ config.name }}-show-consent"><b>{{ field_labels.skip_intro }}</b></label>
+    <div class="session-field-help">{{ field_help.skip_intro }}</div>
+    <input type="hidden" name="{{ config.html_field_name('skip_intro') }}"
+           value="{% if config.skip_intro %}1{% endif %}">
+  </div>
+
+  <div class="mb-3 ms-4">
+    <label class="col-form-label"><b>{{ field_labels.consent_form }}</b></label>
+    <textarea class="form-control" rows="4" id="{{ config.name }}-consent-form"
+              name="{{ config.html_field_name('consent_form') }}">{{ config.consent_form|escape }}</textarea>
+    <div class="session-field-help">{{ field_help.consent_form }}</div>
+    <button type="button" class="btn btn-link btn-sm px-0" data-preview-for="{{ config.name }}-consent-form"
+            data-empty-text="Empty: the built-in consent text is used.">Preview</button>
+    <div class="session-html-preview" data-preview-of="{{ config.name }}-consent-form" hidden></div>
+  </div>
+
+  <div class="form-check mb-1">
+    <input class="form-check-input" type="checkbox" id="{{ config.name }}-show-briefing"
+           data-invert-into="{{ config.html_field_name('skip_briefing') }}"
+           {% if config.skip_briefing %}{% else %}checked{% endif %}>
+    <label class="form-check-label" for="{{ config.name }}-show-briefing"><b>{{ field_labels.skip_briefing }}</b></label>
+    <div class="session-field-help">{{ field_help.skip_briefing }}</div>
+    <input type="hidden" name="{{ config.html_field_name('skip_briefing') }}"
+           value="{% if config.skip_briefing %}1{% endif %}">
+  </div>
+
+  <div class="mb-3 ms-4">
+    <label class="col-form-label"><b>{{ field_labels.briefing }}</b></label>
+    <textarea class="form-control" rows="4" id="{{ config.name }}-briefing"
+              placeholder="<h5>Welcome</h5><p>In this study you will scroll through a feed...</p>"
+              name="{{ config.html_field_name('briefing') }}">{{ config.briefing|escape }}</textarea>
+    <div class="session-field-help">{{ field_help.briefing }}</div>
+    <button type="button" class="btn btn-link btn-sm px-0" data-preview-for="{{ config.name }}-briefing"
+            data-empty-text="Empty: no briefing page is shown.">Preview</button>
+    <div class="session-html-preview" data-preview-of="{{ config.name }}-briefing" hidden></div>
+  </div>
+
+  <div class="mb-3">
+    <label class="col-form-label"><b>{{ field_labels.completion_redirect_url }}</b></label>
+    <input type="url" class="form-control" placeholder="https://app.prolific.com/submissions/complete?cc=..."
+           name="{{ config.html_field_name('completion_redirect_url') }}"
+           value="{{ config.completion_redirect_url|escape }}">
+    <div class="session-field-help">{{ field_help.completion_redirect_url }}</div>
+  </div>
+</fieldset>

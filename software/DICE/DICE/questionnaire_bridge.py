@@ -39,7 +39,7 @@ def build_survey_link(player, step_config: Dict[str, str]) -> str:
         return ""
 
     step_id = str(step_config.get("step_id") or f"step_{player.round_number}")
-    url_param = str(step_config.get("url_param") or player.session.config.get("url_param", "PROLIFIC_PID"))
+    url_param = str(step_config.get("url_param") or player.session.config.get("url_param", "participant_id"))
     survey_parameters = [
         (url_param, participant_identifier(player)),
         ("step_id", step_id),
@@ -58,7 +58,7 @@ def bridge_js_vars(player, step_config: Dict[str, str]) -> Dict[str, str]:
     step_id = str(step_config.get("step_id") or f"step_{player.round_number}")
     return {
         "survey_link": build_survey_link(player=player, step_config=step_config),
-        "return_param_name": player.session.config.get("return_param_name", "return_url"),
+        "return_param_name": player.session.config.get("return_param_name") or "return_url",
         "callback_flag_param": CALLBACK_FLAG_PARAM,
         "callback_step_param": CALLBACK_STEP_PARAM,
         "callback_token_param": CALLBACK_TOKEN_PARAM,

@@ -52,7 +52,7 @@ SESSION_CONFIG_DEFAULTS = dict(
             delimiter="",  # empty = auto-detect; or set ",", ";", "\t"
             condition_col="condition",
             survey_link="https://your-platform.example/form-1",
-            url_param="PROLIFIC_PID",
+            url_param="PROLIFIC_PID",  # per-step override; the default is "participant_id"
             return_strategy="auto_or_manual",
         ),
         dict(
@@ -144,19 +144,42 @@ channel.
 1. Go to `/sessions` on your deployed DICE App and click **Create new session**.
 2. Pick the session config matching the platform you want (e.g. **Instagram**) and set **Number
    of participants**.
-3. Expand **Configure session**. Set **Language** (English or Português) from the dropdown.
-4. Fill in the **Journey Steps** section: for each feed exposure you want (up to 6, used in
-   order), paste a **Feed CSV link** (the same raw-link workflow used for the CSV template linked
-   above), and either:
-   - a **Questions (JSON)** array to ask the questionnaire directly in DICE after that feed (see
-     the in-form example, covering `single_choice`, `multiple_choice`, `likert`, and `open_text`
-     questions — same shape as `questionnaire_questions` below), plus an optional
-     **Questionnaire title** (leave blank to follow the session language), or
-   - an **External survey link** to redirect to an outside tool (e.g. Qualtrics) instead.
+3. Optionally give the session an **Internal session name** (only you see it).
+4. **Configure session** is open below, grouped into sections. Every field has a short
+   explanation under its name:
+   - **Study information**: study name shown to participants, researcher title/name, contact
+     email, and participant language (English or Português).
+   - **Participant flow**: **Show consent page** / **Show briefing page**, the custom consent
+     and briefing texts (HTML is accepted; use **Preview** to check them), and an optional
+     completion link shown as a button at the end (e.g. a Prolific completion link).
+   - **Journey steps** (see step 5).
+   - **Feed display**: CSV column separator (leave on *Detect automatically*), the condition
+     column in your CSV, and how much of a post must be visible to count as seen. Only for
+     Twitter: search bar text, trending topics sidebar and banner ad. Only for Stories: seconds
+     each story is shown.
+   - **Recruitment platform**: where the participant ID comes from (Prolific, MTurk, generic or
+     a custom name; it is appended to external survey links) and the participation fee.
+     The default is now the generic `participant_id` (it used to be `PROLIFIC_PID`). For a
+     Prolific study, choose **Prolific (PROLIFIC_PID)** here, or set
+     `url_param='PROLIFIC_PID'` in `SESSION_CONFIG_DEFAULTS`, so your survey tool still
+     receives the parameter it reads.
+   - **Advanced settings** (collapsed, rarely needed): return-link parameter name and the delay
+     before opening an external survey.
+5. In **Journey steps**, Step 1 is shown; use **+ Add step** for more (up to 6) and **Remove
+   step** on the last one. For each step choose **What happens in this step?**, then fill in
+   only the fields that appear:
+   - *Feed, then questions inside the study*: a **Feed CSV link** (the same raw-link workflow used
+     for the CSV template linked above) and **Questions (JSON)** (see the in-form example,
+     covering `single_choice`, `multiple_choice`, `likert` and `open_text` questions, the same
+     shape as `questionnaire_questions` below), plus an optional **Questionnaire title** (leave
+     blank to follow the session language).
+   - *Feed, then an external survey*: a Feed CSV link and an **External survey link** (e.g.
+     Qualtrics).
+   - *Feed only*, *Questions inside the study only* or *External survey only*.
 
-   Leave a slot's Feed CSV link blank to skip it. At least one step must be filled in — there is
-   no longer an implicit default feed.
-5. Click **Create**. Because a session's `journey_steps` are resolved once, at creation, and then
+   At least one step is required; there is no implicit default feed. Missing fields and
+   unreadable questions JSON are reported in plain language before the session is created.
+6. Click **Create**. Because a session's `journey_steps` are resolved once, at creation, and then
    cached (`session.vars["journey_steps_resolved"]`), each session created this way is an
    immutable snapshot of whatever feeds/questions you configured — starting a new session is how
    you create a new "version," no separate versioning feature is needed.

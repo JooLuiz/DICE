@@ -1,0 +1,42 @@
+<!-- "Study information" section of the create-session form; included per config. -->
+<fieldset class="session-form-section">
+  <legend>Study information</legend>
+
+  <div class="mb-3">
+    <label class="col-form-label"><b>{{ field_labels.study_name }}</b> <span class="text-danger">*</span></label>
+    <input type="text" class="form-control" data-required-label="{{ field_labels.study_name }}"
+           name="{{ config.html_field_name('study_name') }}" value="{{ config.study_name|escape }}">
+    <div class="session-field-help">{{ field_help.study_name }}</div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-4 mb-3">
+      <label class="col-form-label"><b>{{ field_labels.title }}</b></label>
+      <input type="text" class="form-control" placeholder="Dr."
+             name="{{ config.html_field_name('title') }}" value="{{ config.title|escape }}">
+      <div class="session-field-help">{{ field_help.title }}</div>
+    </div>
+    <div class="col-md-8 mb-3">
+      <label class="col-form-label"><b>{{ field_labels.full_name }}</b></label>
+      <input type="text" class="form-control"
+             name="{{ config.html_field_name('full_name') }}" value="{{ config.full_name|escape }}">
+      <div class="session-field-help">{{ field_help.full_name }}</div>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="col-form-label"><b>{{ field_labels.eMail }}</b></label>
+    <input type="email" class="form-control" placeholder="name@university.edu"
+           name="{{ config.html_field_name('eMail') }}" value="{{ config.eMail|escape }}">
+    <div class="session-field-help">{{ field_help.eMail }}</div>
+  </div>
+
+  <div class="mb-3">
+    <label class="col-form-label"><b>{{ field_labels.language }}</b></label>
+    <select class="form-select" name="{{ config.html_field_name('language') }}">
+      <option value="en" {% if config.language == 'en' %}selected{% endif %}>English</option>
+      <option value="pt-br" {% if config.language == 'pt-br' %}selected{% endif %}>Português (Brasil)</option>
+    </select>
+    <div class="session-field-help">{{ field_help.language }}</div>
+  </div>
+</fieldset>

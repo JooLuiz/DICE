@@ -1,0 +1,24 @@
+<!--
+"Advanced" section of the create-session form (collapsed); included per config.
+The redirect delay is typed in seconds; proxy_fields.js converts it into the hidden
+bridge_redirect_delay_ms input that oTree reads.
+-->
+<details class="session-form-section mb-3">
+  <summary><b>Advanced settings</b> <span class="session-field-help d-inline">(rarely needed)</span></summary>
+
+  <div class="mb-3 mt-2">
+    <label class="col-form-label"><b>{{ field_labels.return_param_name }}</b></label>
+    <input type="text" class="form-control" placeholder="return_url"
+           name="{{ config.html_field_name('return_param_name') }}" value="{{ config.return_param_name|escape }}">
+    <div class="session-field-help">{{ field_help.return_param_name }}</div>
+  </div>
+
+  <div class="mb-3">
+    <label class="col-form-label"><b>{{ field_labels.bridge_redirect_delay_seconds }}</b></label>
+    <input type="number" class="form-control" min="0" step="any"
+           data-seconds-into="{{ config.html_field_name('bridge_redirect_delay_ms') }}">
+    <div class="session-field-help">{{ field_help.bridge_redirect_delay_seconds }}</div>
+    <input type="hidden" name="{{ config.html_field_name('bridge_redirect_delay_ms') }}"
+           value="{{ config.bridge_redirect_delay_ms }}">
+  </div>
+</details>

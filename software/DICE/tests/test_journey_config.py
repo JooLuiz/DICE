@@ -63,6 +63,16 @@ class NumberedFieldTitleTests(unittest.TestCase):
         )
         self.assertEqual(steps, [])
 
+    def test_broken_questions_json_names_the_step_and_position(self):
+        # The create-session page shows this message to the researcher as is.
+        with self.assertRaises(ValueError) as raised:
+            build_steps_from_numbered_fields(
+                {"step_2_questionnaire_json": '[\n  {"prompt": "Hi"\n]'}
+            )
+        message = str(raised.exception)
+        self.assertTrue(message.startswith("Step 2: the questions (JSON) could not be read"))
+        self.assertIn("line 3", message)
+
 
 if __name__ == "__main__":
     unittest.main()

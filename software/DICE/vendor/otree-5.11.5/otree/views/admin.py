@@ -107,12 +107,11 @@ class CreateSession(cbv.AdminView):
         )
 
     def get_context_data(self, **kwargs):
-        from otree.room import _setting_callable
+        from otree.room import session_form_text_context
 
-        help_lookup = _setting_callable('SESSION_FIELD_HELP')
         x = super().get_context_data(
             configs=SESSION_CONFIGS_DICT.values(),
-            field_help=getattr(help_lookup, 'catalog', {}) if help_lookup else {},
+            **session_form_text_context(),
             # splinter makes request.GET.get('mturk') == ['1\\']
             # no idea why
             # so just see if it's non-empty

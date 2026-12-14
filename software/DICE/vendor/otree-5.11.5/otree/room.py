@@ -121,6 +121,19 @@ def _setting_callable(setting_name: str) -> Optional[Callable]:
     return getattr(import_module(module_name), function_name)
 
 
+def session_form_text_context() -> dict:
+    """Returns the help texts and friendly labels the create-session form renders.
+
+    Both come from the optional ``SESSION_FIELD_HELP`` hook: its ``catalog`` attribute holds
+    the help texts and its ``labels`` attribute holds the field labels.
+    """
+    help_lookup = _setting_callable('SESSION_FIELD_HELP')
+    return dict(
+        field_help=getattr(help_lookup, 'catalog', {}) if help_lookup else {},
+        field_labels=getattr(help_lookup, 'labels', {}) if help_lookup else {},
+    )
+
+
 class RoomRegistry(dict):
     """Dict-compatible registry that can lazily resolve project-defined rooms.
 

@@ -1,7 +1,7 @@
 import otree.views.cbv
 
 from otree.channels import utils as channel_utils
-from otree.room import ROOM_DICT, BaseRoom, _setting_callable
+from otree.room import ROOM_DICT, BaseRoom, _setting_callable, session_form_text_context
 from otree.session import SESSION_CONFIGS_DICT
 from otree.templating import render
 from otree.views.admin import CreateSessionForm
@@ -144,6 +144,7 @@ class RoomWithoutSession(AdminView):
             room_wide_url=self.room.get_room_wide_url(self.request),
             room=self.room,
             collapse_links=True,
+            **session_form_text_context(),
             **kwargs
         )
 

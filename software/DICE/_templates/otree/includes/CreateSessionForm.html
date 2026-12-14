@@ -5,47 +5,26 @@ oTree's templating loader checks this `_templates/` directory before its own bui
 templates (see otree/templating/loader.py), so this file replaces the stock one for every
 session config. Changes versus the stock file:
 
-1. The generic "Custom" fields table skips `step_*`, `survey_link`, `data_path`, and `language`
-   fields -- they get their own labeled controls below instead of bare, unlabeled text inputs.
-   Filtering is done by checking the rendered HTML string for those substrings, because DICE's
-   templating engine (ibis) only allows literal arguments in function calls -- it cannot call
-   `config.editable_field_html(field_name)` with `field_name` as a loop variable.
-2. A labeled "Journey Steps" section is added for every config, with one block of inputs per
-   step slot (step_1_feed_csv_url, step_1_survey_link, step_1_questionnaire_json,
-   step_1_questionnaire_title, step_2_...,
-   etc.) and a shared JSON example covering all four supported question types. Each step
-   inherits that session's own channel_type (see session_config_steps.py).
-3. A "Language" dropdown (en / pt-br, the only two supported UI locales) replaces the generic
-   free-text `language` input.
+1. The generic "Custom" / "General" tables (raw config keys as labels) are replaced by
+   researcher-facing sections under includes/session_form/: Study information, Participant
+   flow, Journey steps, Feed display, Recruitment platform and Advanced. Each field is written
+   out with a literal name, because DICE's templating engine (ibis) only allows literal
+   arguments in calls like config.html_field_name('study_name').
+2. Fields that are not posted keep their settings.py value. A posted blank clears a text
+   field but keeps a number's settings.py value (see modified_config_fields in
+   otree/channels/consumers.py). Booleans are the exception (missing means False), so the
+   sections post hidden inputs for any boolean they do not show. journey_steps.js posts blank
+   step fields for removed slots and hidden step parts so they are cleared too.
+3. Labels and help come from session_field_help.py (field_labels / field_help, passed by
+   otree.room.session_form_text_context).
+4. Behaviour lives in _static/session_form/*.js: proxy controls, journey steps and submit.
 
-See README.md's "Running a Real Study Without Editing Code" section for the researcher-facing
-explanation of this form.
+tests/test_session_form_fields.py checks that every editable setting is either rendered here
+or listed as intentionally hidden. README.md's "Running a Real Study Without Editing Code"
+section explains this form to researchers.
 -->
-<style>
-  .session-field-help {
-    font-size: 0.85em;
-    font-weight: normal;
-    margin-top: 0.15rem;
-  }
-  .session-field-info {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.1rem;
-    height: 1.1rem;
-    margin-left: 0.35rem;
-    padding: 0;
-    border: 1px solid currentColor;
-    border-radius: 50%;
-    background: transparent;
-    color: #6c757d;
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: 1;
-    vertical-align: middle;
-  }
-</style>
-<form id="form">
+<link rel="stylesheet" href="{% static "session_form/session_form.css" %}">
+<form id="form" data-field-labels="{{ field_labels|json|escape }}">
   {% csrf_token %}
 
   <div class="mb-3">
@@ -79,7 +58,7 @@ explanation of this form.
   </div>
 
   <div class="mb-3">
-    <label class="col-form-label" for="session-label">Label</label>
+    <label class="col-form-label" for="session-label">{{ field_labels.label }}</label>
     <button type="button" class="session-field-info" data-bs-toggle="tooltip"
             data-bs-title="{{ field_help.label }}"
             aria-label="About this field">i</button>
@@ -91,81 +70,22 @@ explanation of this form.
   {% endif %}
   {{ form.room_name }}
 
-  <div>
-    <input class="btn btn-primary"
-           value="Create"
-           id="btn-create-session"
-           type="submit">
-  </div>
-  <br>
-
-  <progress id="create-session-wait" style="display:none"></progress>
-  <div id="create-session-error" class="alert alert-danger" style="display:none"></div>
-  <br>
   {% for config in configs %}
-
-    <div class="config" id="config-{{ config.name }}" style="display: none">
-      <div class="edit-config"
-           id="edit-config-{{ config.name }}">
+    <div class="config" id="config-{{ config.name }}" data-config-name="{{ config.name }}" style="display: none">
+      <div class="edit-config" id="edit-config-{{ config.name }}">
         <h5>
-          <a data-bs-toggle="collapse"
-             href="#edit-config-table-{{ config.name }}"
-             class="btn-block">
+          <a data-bs-toggle="collapse" href="#edit-config-table-{{ config.name }}" class="btn-block">
             Configure session
             <img src='{% static "glyphicons/cogwheel.png" %}'>
           </a>
         </h5>
-        <div class="collapse"
-             id="edit-config-table-{{ config.name }}">
-          {% if config.custom_editable_fields() %}
-            <h5>Custom</h5>
-            <table class="table">
-              {% for field in config.custom_editable_fields_html() %}
-                {# step_*, survey_link, data_path, language, and completion_redirect_url get their own labeled controls #}
-                {% if 'step_' not in field and 'survey_link' not in field and 'data_path' not in field and 'language' not in field and 'completion_redirect_url' not in field %}
-                  {{ field|safe }}
-                {% endif %}
-              {% endfor %}
-            </table>
-          {% else %}
-            <p><i>
-              You can make more properties configurable
-              by adding them to your session config in
-              settings.py.
-            </i></p>
-          {% endif %}
-
-          <div class="mb-3">
-            <label class="col-form-label"><b>Language</b></label>
-            <div class="session-field-help">{{ field_help.language }}</div>
-            <select class="form-select"
-                    name="{{ config.html_field_name('language') }}">
-              <option value="en" {% if config.language == 'en' %}selected{% endif %}>English (en)</option>
-              <option value="pt-br" {% if config.language == 'pt-br' %}selected{% endif %}>Português (pt-br)</option>
-            </select>
-          </div>
-
-          <div class="mb-3">
-            <label class="col-form-label" for="{{ config.html_field_name('completion_redirect_url') }}">
-              <b>Completion redirect link (optional)</b>
-            </label>
-            <div class="session-field-help">{{ field_help.completion_redirect_url }}</div>
-            <input type="text" class="form-control"
-                   id="{{ config.html_field_name('completion_redirect_url') }}"
-                   name="{{ config.html_field_name('completion_redirect_url') }}"
-                   value="{{ config.completion_redirect_url }}">
-          </div>
-
-          {% include "otree/includes/JourneySteps.html" %}
-
-          {# we only need to clarify that these are built-in if there are also custom ones #}
-          {% if config.custom_editable_fields() %}
-            <h5>General</h5>{% endif %}
-          <table class="table">
-            {% for field in config.builtin_editable_fields_html() %}
-              {{ field|safe }}
-            {% endfor %}
-          </table>
+        <div class="collapse show" id="edit-config-table-{{ config.name }}">
+          {% include "otree/includes/session_form/StudyInfo.html" %}
+          {% include "otree/includes/session_form/ParticipantFlow.html" %}
+          {% include "otree/includes/session_form/JourneySteps.html" %}
+          {% include "otree/includes/session_form/FeedDisplay.html" %}
+          {% include "otree/includes/session_form/Recruitment.html" %}
+          {% include "otree/includes/session_form/Advanced.html" %}
         </div>
       </div>
 
@@ -173,76 +93,17 @@ explanation of this form.
         {% include "otree/includes/SessionInfo.html" %}
       {% endwith %}
     </div>
-
   {% endfor %}
+
+  <div id="create-session-error" class="alert alert-danger" style="display:none"></div>
+  <progress id="create-session-wait" style="display:none"></progress>
+  <div>
+    <input class="btn btn-primary" value="Create" id="btn-create-session" type="submit">
+  </div>
 </form>
 
-<script>
+{% include "otree/includes/session_form/JourneySlotTemplate.html" %}
 
-    function showSessionConfigInfo(sessionconfigname) {
-        $('.summary').hide();
-        $('.config').hide();
-        $('#config-' + sessionconfigname).show();
-        $('.lcm').hide();
-        $('#lcm-' + sessionconfigname).show();
-    }
-
-    $(document).ready(function () {
-        let dropdown = $('[name=session_config]')
-        $('.summary').hide();
-        $('.config').hide();
-        $('.lcm').hide();
-        var current_session_config = dropdown.val();
-        if (current_session_config) {
-            showSessionConfigInfo(current_session_config);
-        }
-        document.querySelectorAll('#form [data-bs-toggle="tooltip"]').forEach(function (infoButton) {
-            new bootstrap.Tooltip(infoButton);
-        });
-
-        dropdown.change(function () {
-            showSessionConfigInfo(dropdown.val());
-        })
-
-        let $createSessionError = $("#create-session-error");
-        let $createSessionWait = $("#create-session-wait");
-        let socket = makeReconnectingWebSocket("/create_session");
-        let $btnCreateSession = $('#btn-create-session');
-        $btnCreateSession.click(function (e) {
-            $btnCreateSession.prop('disabled', true);
-            $createSessionError.hide();
-            $createSessionWait.show();
-
-            let ary = $('#form').serializeArray();
-            let form_data = {};
-            for (let entry of ary) {
-                form_data[entry.name] = entry.value;
-            }
-            socket.send(JSON.stringify(form_data));
-            e.preventDefault();
-        });
-
-        // handle incoming messages
-        socket.onmessage = function (message) {
-            $createSessionWait.hide();
-            let data = JSON.parse(message.data);
-            if (data.traceback) {
-                $createSessionError.text(data.error);
-                $createSessionError.append('<pre>' + data.traceback + '</pre>');
-                $createSessionError.show();
-            } else if (data.validation_errors) {
-                $createSessionError.text(JSON.stringify(data.validation_errors));
-                $createSessionError.show();
-            } else if (data.session_url) {
-                // because the user could press back button later
-                $createSessionError.hide();
-                $createSessionWait.hide();
-                window.location.href = data.session_url;
-                return; // so that we don't re-enable create button
-            } else {
-                $createSessionError.text("Unexpected error: " + message.data);
-            }
-            $btnCreateSession.prop('disabled', false);
-        }
-    });
-</script>
+<script src="{% static "session_form/proxy_fields.js" %}"></script>
+<script src="{% static "session_form/journey_steps.js" %}"></script>
+<script src="{% static "session_form/create_session.js" %}"></script>

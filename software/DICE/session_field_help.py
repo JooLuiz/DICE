@@ -10,8 +10,8 @@ software/DICE/tests/test_session_field_help.py.
 
 FIELD_HELP = {
     "session_config": "Chooses the platform, shown as Config in the sessions list and room selector.",
-    "num_participants": "Sets how many participant slots this session can assign.",
-    "label": "Optional admin name shown in the sessions list and at the start of each room option.",
+    "num_participants": "How many participant slots this session can assign. For room or study links, set it higher than the number you expect.",
+    "label": "Optional name only you see, shown in the sessions list and at the start of each room option.",
     "language": "Chooses English or Portuguese for fixed participant pages, including the Start button.",
     "completion_redirect_url": "Optional link shown as a button on the final debrief page, such as a Prolific completion link.",
     "step_feed_csv_url": "CSV of posts loaded into the participant feed for this step.",
@@ -24,28 +24,58 @@ FIELD_HELP = {
     "study_name": "Participant-facing study name, also shown in the sessions list.",
     "channel_type": "Default feed layout. Each journey step uses this platform.",
     "max_journey_steps": "Maximum number of journey slots this session can contain.",
-    "return_param_name": "Query parameter used when an external survey sends the participant back.",
+    "return_param_name": "Link parameter that carries the return address to an external survey. Change only if your survey tool needs another name.",
     "bridge_redirect_delay_ms": "Milliseconds the redirect page waits before opening an external survey.",
+    "bridge_redirect_delay_seconds": "Seconds the redirect page waits before opening an external survey.",
     "default_return_strategy": "How a participant returns from an external survey when a step does not override it.",
-    "dwell_threshold": "Percentage of an item that must be visible before its dwell time counts.",
+    "dwell_threshold": "How much of a post must be on screen before its viewing time counts.",
     "story_duration": "Seconds a story stays on screen before it advances.",
-    "url_param": "Participant identifier appended to external survey links.",
-    "skip_intro": "Skips the consent page when checked.",
-    "skip_briefing": "Skips the briefing page when checked.",
-    "briefing": "HTML shown on the briefing page before the first step.",
-    "consent_form": "Custom consent HTML. Blank uses the built-in consent text.",
+    "url_param": "Name of the participant ID added to external survey links. Keep Generic unless your platform needs a specific name (e.g. Prolific).",
+    "skip_intro": "Uncheck to skip the consent page.",
+    "skip_briefing": "Uncheck to skip the briefing page. It only appears when the briefing text is filled in.",
+    "briefing": "Text shown on the briefing page before the first step. Accepts HTML; use Preview to check it.",
+    "consent_form": "Custom consent text. Leave blank to use the built-in consent text. Accepts HTML.",
     "survey_link": "Legacy single-step external survey. Journey-step survey links replace it.",
     "data_path": "Legacy single-step feed file. Journey-step CSV links replace it.",
     "delimiter": "Character that separates columns in feed CSV files. Leave empty to detect it automatically.",
-    "sort_by": "Feed column used to order posts.",
-    "condition_col": "Feed column that assigns the participant's condition.",
+    "condition_col": "Optional CSV column that splits posts into experimental conditions. Must match the header exactly.",
     "search_term": "Search text shown in feed layouts that include a search box.",
     "topics": "Shows the topic list in feed layouts that support it.",
     "copy_text": "Extra text shown with call-to-action posts.",
     "show_cta": "Shows call-to-action posts when checked.",
     "cta_text": "Button text on call-to-action posts.",
-    "participation_fee": "Payment amount stored with the session and shown in session properties.",
+    "participation_fee": "Payment amount (USD) stored with the session and shown in session properties.",
     "real_world_currency_per_point": "Currency value of one point, used when points are enabled.",
+}
+
+FIELD_LABELS = {
+    "label": "Internal session name (only you see this)",
+    "num_participants": "Number of participants",
+    "session_config": "Platform",
+    "study_name": "Study name (shown to participants)",
+    "title": "Researcher title (e.g. Dr., Prof.)",
+    "full_name": "Researcher name",
+    "eMail": "Contact email",
+    "language": "Participant language",
+    "skip_intro": "Show consent page",
+    "skip_briefing": "Show briefing page",
+    "consent_form": "Custom consent text",
+    "briefing": "Briefing text",
+    "completion_redirect_url": "Completion link (optional)",
+    "delimiter": "CSV column separator",
+    "condition_col": "Condition column in CSV",
+    "dwell_threshold": "Share of a post that must be visible to count as seen",
+    "story_duration": "Seconds each story is shown",
+    "search_term": "Search bar text",
+    "topics": "Show trending topics sidebar",
+    "show_cta": "Show banner ad",
+    "cta_text": "Banner button text",
+    "copy_text": "Banner text",
+    "url_param": "Participant ID source",
+    "participation_fee": "Participation fee (USD)",
+    "return_param_name": "Return-link parameter name",
+    "bridge_redirect_delay_ms": "Delay before opening an external survey (ms)",
+    "bridge_redirect_delay_seconds": "Delay before opening an external survey (seconds)",
 }
 
 _STEP_HELP_KEYS = {
@@ -76,6 +106,7 @@ def help_text(field_name: str) -> str:
 
 
 help_text.catalog = FIELD_HELP
+help_text.labels = FIELD_LABELS
 
 
 def normalize_session_label(value) -> str:

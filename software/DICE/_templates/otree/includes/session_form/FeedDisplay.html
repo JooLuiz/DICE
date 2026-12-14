@@ -1,0 +1,103 @@
+<!--
+"Feed display" section of the create-session form; included per config.
+Platform-specific fields are only shown for the platform that uses them: search_term, topics
+and the banner ad (show_cta / cta_text / copy_text) are read only by the Twitter templates, and
+story_duration only by Stories. For other platforms the two booleans are posted as hidden
+inputs so their settings.py values are kept (a missing boolean would be saved as False).
+Selects with data-initial are set to that value by proxy_fields.js; a value that is not one of
+the options is added as an extra option labelled by data-other-label.
+-->
+<fieldset class="session-form-section">
+  <legend>Feed display</legend>
+
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <label class="col-form-label"><b>{{ field_labels.delimiter }}</b></label>
+      <select class="form-select" name="{{ config.html_field_name('delimiter') }}"
+              data-initial="{{ config.delimiter|escape }}" data-other-label="“{value}” (current setting)">
+        <option value="">Detect automatically (recommended)</option>
+        <option value=",">Comma ( , )</option>
+        <option value=";">Semicolon ( ; )</option>
+        <option value="&#9;">Tab</option>
+        <option value="|">Pipe ( | )</option>
+      </select>
+      <div class="session-field-help">{{ field_help.delimiter }}</div>
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="col-form-label"><b>{{ field_labels.dwell_threshold }}</b></label>
+      <select class="form-select" name="{{ config.html_field_name('dwell_threshold') }}"
+              data-initial="{{ config.dwell_threshold }}" data-other-label="{value}% of the post (current setting)">
+        <option value="25">25% of the post</option>
+        <option value="50">50% of the post</option>
+        <option value="75">75% of the post (default)</option>
+        <option value="100">The whole post</option>
+      </select>
+      <div class="session-field-help">{{ field_help.dwell_threshold }}</div>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="col-form-label"><b>{{ field_labels.condition_col }}</b></label>
+    <input type="text" class="form-control" placeholder="condition"
+           name="{{ config.html_field_name('condition_col') }}" value="{{ config.condition_col|escape }}">
+    <div class="session-field-help">
+      {{ field_help.condition_col }}
+      <ul>
+        <li>No condition column: every participant sees the full feed.</li>
+        <li>A column named <code>condition</code>: participants are spread across its values in
+          turn, and each one only sees the posts for their condition. This works even if this
+          field is left blank.</li>
+        <li>The same column under another name (e.g. <code>group</code>): type that name here.</li>
+      </ul>
+    </div>
+  </div>
+
+  {% if config.channel_type == 'Stories' %}
+    <div class="mb-3">
+      <label class="col-form-label"><b>{{ field_labels.story_duration }}</b></label>
+      <input type="number" class="form-control" min="1" max="60" step="1" required
+             name="{{ config.html_field_name('story_duration') }}" value="{{ config.story_duration }}">
+      <div class="session-field-help">{{ field_help.story_duration }}</div>
+    </div>
+  {% endif %}
+
+  {% if config.channel_type == 'Twitter' %}
+    <div class="mb-3">
+      <label class="col-form-label"><b>{{ field_labels.search_term }}</b></label>
+      <input type="text" class="form-control"
+             name="{{ config.html_field_name('search_term') }}" value="{{ config.search_term|escape }}">
+      <div class="session-field-help">{{ field_help.search_term }}</div>
+    </div>
+
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" id="{{ config.name }}-topics"
+             name="{{ config.html_field_name('topics') }}" {% if config.topics %}checked{% endif %}>
+      <label class="form-check-label" for="{{ config.name }}-topics"><b>{{ field_labels.topics }}</b></label>
+      <div class="session-field-help">{{ field_help.topics }}</div>
+    </div>
+
+    <div class="form-check mb-1">
+      <input class="form-check-input" type="checkbox" id="{{ config.name }}-show-cta"
+             name="{{ config.html_field_name('show_cta') }}" {% if config.show_cta %}checked{% endif %}>
+      <label class="form-check-label" for="{{ config.name }}-show-cta"><b>{{ field_labels.show_cta }}</b></label>
+      <div class="session-field-help">{{ field_help.show_cta }} Appears inside the trending topics sidebar.</div>
+    </div>
+    <div class="row ms-3">
+      <div class="col-md-6 mb-3">
+        <label class="col-form-label"><b>{{ field_labels.copy_text }}</b></label>
+        <input type="text" class="form-control"
+               name="{{ config.html_field_name('copy_text') }}" value="{{ config.copy_text|escape }}">
+        <div class="session-field-help">{{ field_help.copy_text }}</div>
+      </div>
+      <div class="col-md-6 mb-3">
+        <label class="col-form-label"><b>{{ field_labels.cta_text }}</b></label>
+        <input type="text" class="form-control"
+               name="{{ config.html_field_name('cta_text') }}" value="{{ config.cta_text|escape }}">
+        <div class="session-field-help">{{ field_help.cta_text }}</div>
+      </div>
+    </div>
+  {% else %}
+    <input type="hidden" name="{{ config.html_field_name('topics') }}" value="{% if config.topics %}1{% endif %}">
+    <input type="hidden" name="{{ config.html_field_name('show_cta') }}" value="{% if config.show_cta %}1{% endif %}">
+  {% endif %}
+</fieldset>

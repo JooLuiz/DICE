@@ -1,0 +1,55 @@
+<!--
+Markup for one journey step, cloned by _static/session_form/journey_steps.js for every step a
+researcher adds. Inputs carry data-field (the step_N_ suffix); the script turns that into the
+posted name. data-part groups are shown or disabled according to the chosen step type, so
+fields of another type are never submitted.
+-->
+<template id="journey-slot-template">
+  <div class="journey-slot card mb-3">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="mb-0">Step <span class="journey-slot-number"></span></h6>
+        <button type="button" class="btn btn-link btn-sm text-danger journey-remove-step">Remove step</button>
+      </div>
+
+      <div class="mb-2">
+        <label class="col-form-label"><b>What happens in this step?</b></label>
+        <select class="form-select journey-step-type">
+          <option value="feed_questions">Feed, then questions inside the study</option>
+          <option value="feed_survey">Feed, then an external survey (e.g. Qualtrics)</option>
+          <option value="feed_only">Feed only</option>
+          <option value="questions_only">Questions inside the study only (no feed)</option>
+          <option value="survey_only">External survey only (no feed)</option>
+        </select>
+      </div>
+
+      <div class="mb-2" data-part="feed">
+        <label class="col-form-label"><b>Feed CSV link</b> <span class="text-danger">*</span></label>
+        <input type="text" class="form-control" data-field="feed_csv_url" data-label="Feed CSV link"
+               placeholder="https://raw.githubusercontent.com/.../instagram_posts.csv">
+        <div class="session-field-help">{{ field_help.step_feed_csv_url }}</div>
+      </div>
+
+      <div class="mb-2" data-part="survey">
+        <label class="col-form-label"><b>External survey link</b> <span class="text-danger">*</span></label>
+        <input type="url" class="form-control" data-field="survey_link" data-label="External survey link"
+               placeholder="https://your-university.qualtrics.com/jfe/form/SV_...">
+        <div class="session-field-help">{{ field_help.step_survey_link }}</div>
+      </div>
+
+      <div class="mb-2" data-part="questions">
+        <label class="col-form-label"><b>Questions (JSON)</b> <span class="text-danger">*</span></label>
+        <textarea class="form-control font-monospace" rows="5" data-field="questionnaire_json" data-label="Questions (JSON)"
+                  placeholder='[{"question_type": "open_text", "prompt": "..."}]'></textarea>
+        <div class="session-field-help">{{ field_help.step_questionnaire_json }} See the example above.</div>
+      </div>
+
+      <div class="mb-2" data-part="questions" data-optional>
+        <label class="col-form-label"><b>Questionnaire title (optional)</b></label>
+        <input type="text" class="form-control" data-field="questionnaire_title"
+               placeholder="Leave blank for the default title in the session language">
+        <div class="session-field-help">{{ field_help.step_questionnaire_title }}</div>
+      </div>
+    </div>
+  </div>
+</template>

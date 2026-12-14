@@ -28,9 +28,9 @@ import json
 from typing import Any, Dict, List
 
 
-# Number of step slots exposed on the session-creation form. Keep this in sync with the
-# step_N_* fields declared in SESSION_CONFIG_DEFAULTS (settings.py) and with the template
-# override at _templates/otree/includes/CreateSessionForm.html.
+# Number of step slots exposed on the session-creation form. settings.py builds its step_N_*
+# fields from it. The form's slot list (_templates/otree/includes/session_form/JourneySteps.html,
+# one .journey-initial span per slot) must match; tests/test_session_form_fields.py checks it.
 MAX_CONFIGURABLE_JOURNEY_STEPS = 6
 
 
@@ -79,5 +79,6 @@ def _parse_questionnaire_json(questionnaire_json: str, slot_index: int) -> Any:
         return json.loads(questionnaire_json)
     except json.JSONDecodeError as exc:
         raise ValueError(
-            f"step_{slot_index}_questionnaire_json is not valid JSON: {exc}"
+            f"Step {slot_index}: the questions (JSON) could not be read: {exc.msg} "
+            f"(line {exc.lineno}, column {exc.colno})."
         ) from exc

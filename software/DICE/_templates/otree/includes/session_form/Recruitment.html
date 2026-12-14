@@ -1,0 +1,38 @@
+<!--
+"Recruitment platform" section of the create-session form; included per config.
+url_param is chosen from known platforms or typed in under "Custom"; proxy_fields.js writes the
+result into the hidden input that oTree reads. participation_fee is left blank (showing the
+current value as placeholder) because oTree keeps the settings.py value for blank numbers.
+-->
+<fieldset class="session-form-section">
+  <legend>Recruitment platform</legend>
+
+  <div class="mb-3">
+    <label class="col-form-label"><b>{{ field_labels.url_param }}</b></label>
+    <div class="row g-2">
+      <div class="col-md-6">
+        <select class="form-select" data-choice-into="{{ config.html_field_name('url_param') }}"
+                data-custom-required-label="{{ field_labels.url_param }} (custom name)">
+          <option value="participant_id">Generic (participant_id)</option>
+          <option value="PROLIFIC_PID">Prolific (PROLIFIC_PID)</option>
+          <option value="workerId">Amazon MTurk / CloudResearch (workerId)</option>
+          <option value="__custom__">Custom…</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <input type="text" class="form-control" placeholder="Parameter name, e.g. RESPONDENT_ID"
+               data-custom-into="{{ config.html_field_name('url_param') }}" hidden>
+      </div>
+    </div>
+    <div class="session-field-help">{{ field_help.url_param }}</div>
+    <input type="hidden" name="{{ config.html_field_name('url_param') }}" value="{{ config.url_param|escape }}">
+  </div>
+
+  <div class="mb-3">
+    <label class="col-form-label"><b>{{ field_labels.participation_fee }}</b></label>
+    <input type="number" class="form-control" min="0" step="0.01"
+           placeholder="Current: {{ config.participation_fee }}"
+           name="{{ config.html_field_name('participation_fee') }}">
+    <div class="session-field-help">{{ field_help.participation_fee }}</div>
+  </div>
+</fieldset>
