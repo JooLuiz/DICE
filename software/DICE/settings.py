@@ -1,6 +1,6 @@
 from os import environ
 
-from session_config_steps import MAX_CONFIGURABLE_JOURNEY_STEPS
+from session_config_steps import MAX_CONFIGURABLE_JOURNEY_STEPS, STEP_TEXT_FIELD_SUFFIXES
 
 SESSION_CONFIGS = [
     # Instagram comes first so oTree preselects it in the /sessions "create session" dropdown.
@@ -91,10 +91,13 @@ SESSION_CONFIG_DEFAULTS = dict(
     **{
         f"step_{slot_index}_{suffix}": ""
         for slot_index in range(1, MAX_CONFIGURABLE_JOURNEY_STEPS + 1)
-        for suffix in (
-            "feed_csv_url", "survey_link", "questionnaire_json", "questionnaire_title",
-            "prefeed_title", "prefeed_message",
-        )
+        for suffix in STEP_TEXT_FIELD_SUFFIXES
+    },
+    # Checkbox per slot: checked steps swap positions at random with the other checked steps,
+    # separately for each participant (DICE/step_order.py). Exactly one checked is rejected.
+    **{
+        f"step_{slot_index}_shuffle": False
+        for slot_index in range(1, MAX_CONFIGURABLE_JOURNEY_STEPS + 1)
     },
 )
 
@@ -119,6 +122,7 @@ PARTICIPANT_FIELDS = [
     'journey_current_step',
     'journey_completed_steps',
     'journey_step_tokens',
+    'journey_step_order',  # steps in the order this participant saw them; exported as-is
 ]
 
 # ISO-639 code

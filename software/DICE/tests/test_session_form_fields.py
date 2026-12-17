@@ -29,7 +29,7 @@ INTENTIONALLY_HIDDEN = {
 # The journey step fields are built by journey_steps.js from these suffixes.
 STEP_SUFFIXES = (
     "feed_csv_url", "survey_link", "questionnaire_json", "questionnaire_title",
-    "prefeed_title", "prefeed_message",
+    "prefeed_title", "prefeed_message", "shuffle",
 )
 
 

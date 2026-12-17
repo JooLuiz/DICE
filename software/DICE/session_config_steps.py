@@ -34,6 +34,24 @@ from typing import Any, Dict, List
 # one .journey-initial span per slot) must match; tests/test_session_form_fields.py checks it.
 MAX_CONFIGURABLE_JOURNEY_STEPS = 6
 
+# Suffixes of the step_N_* fields, in form order. settings.py builds the text fields from
+# STEP_TEXT_FIELD_SUFFIXES (default "") and step_N_shuffle separately (default False);
+# wide_export_columns.py groups the exported columns by slot in STEP_FIELD_SUFFIXES order.
+STEP_TEXT_FIELD_SUFFIXES = (
+    "feed_csv_url", "survey_link", "questionnaire_json", "questionnaire_title",
+    "prefeed_title", "prefeed_message",
+)
+STEP_FIELD_SUFFIXES = STEP_TEXT_FIELD_SUFFIXES + ("shuffle",)
+
+_TRUE_TEXT = {"1", "true", "yes", "on"}
+
+
+def parse_flag(value: Any) -> bool:
+    """Returns a config flag as a bool; text counts as true only for 1/true/yes/on."""
+    if isinstance(value, str):
+        return value.strip().lower() in _TRUE_TEXT
+    return bool(value)
+
 
 def _field(session_config: Dict[str, Any], slot_index: int, suffix: str) -> str:
     return str(session_config.get(f"step_{slot_index}_{suffix}") or "").strip()
@@ -54,7 +72,7 @@ def build_steps_from_numbered_fields(session_config: Dict[str, Any]) -> List[Dic
         questionnaire_json = _field(session_config, slot_index, "questionnaire_json")
         questionnaire_title = _field(session_config, slot_index, "questionnaire_title")
         if not (feed_csv_url or survey_link or questionnaire_json):
-            continue  # genuinely unused slot; a title or pre-feed text alone does not create a step
+            continue  # unused slot; a title, pre-feed text or shuffle box alone does not create a step
 
         step: Dict[str, Any] = {
             "step_id": f"step_{slot_index}",
@@ -64,6 +82,7 @@ def build_steps_from_numbered_fields(session_config: Dict[str, Any]) -> List[Dic
             "questionnaire_title": questionnaire_title,
             "prefeed_title": _field(session_config, slot_index, "prefeed_title"),
             "prefeed_message": _field(session_config, slot_index, "prefeed_message"),
+            "shuffle": parse_flag(session_config.get(f"step_{slot_index}_shuffle")),
         }
 
         if questionnaire_json:

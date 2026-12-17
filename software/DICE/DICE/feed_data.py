@@ -1,7 +1,6 @@
-import itertools
 import json
 import re
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
@@ -112,64 +111,93 @@ def preprocess_feed(dataframe: pd.DataFrame, step_config: Dict[str, Any]) -> pd.
     return dataframe
 
 
-def prepare_feed_for_round(subsession, step_config: Dict[str, Any]) -> None:
-    channel_type = step_config.get("channel_type", "Twitter")
-    subsession.FEED = build_feed_template(channel_type=channel_type)
+def feed_conditions(processed_feed: pd.DataFrame) -> List[str]:
+    """Returns the feed's conditions in first-appearance order ([] when it has none)."""
+    if "condition" not in processed_feed.columns:
+        return []
+    return [str(condition) for condition in processed_feed["condition"].dropna().unique()]
 
-    feed_dataframe = read_feed(path=step_config["data_path"], delimiter=step_config["delimiter"])
-    processed_feed = preprocess_feed(dataframe=feed_dataframe, step_config=step_config)
 
-    feed_conditions = None
+def validate_commented_posts(processed_feed: pd.DataFrame, step_id: str) -> None:
+    """Raises ValueError when a condition has more than one post marked commented_post=1.
+
+    The replies view pins exactly one commented post to the top; with two or more, positions
+    would collide, so such a feed is rejected at session creation instead of rendered wrongly.
+    """
+    if "commented_post" not in processed_feed.columns:
+        return
+    commented = pd.to_numeric(processed_feed["commented_post"], errors="coerce").fillna(0) == 1
     if "condition" in processed_feed.columns:
-        available_conditions = processed_feed["condition"].dropna().unique()
-        if len(available_conditions) > 0:
-            feed_conditions = itertools.cycle(available_conditions)
-            subsession.feed_conditions = ", ".join(map(str, available_conditions))
-
-    for player in subsession.get_players():
-        tweets = processed_feed.copy()
-        player.feed_condition = None
-
-        if feed_conditions is not None:
-            player.feed_condition = str(next(feed_conditions))
-            tweets = tweets[tweets["condition"] == player.feed_condition]
-
-        commented_post_exists = False
-        if "commented_post" in tweets.columns:
-            if player.feed_condition and "condition" in tweets.columns:
-                commented_post_exists = (
-                    (tweets["commented_post"] == 1) & (tweets["condition"] == player.feed_condition)
-                ).sum() == 1
-            else:
-                commented_post_exists = (tweets["commented_post"] == 1).sum() == 1
-
-            if commented_post_exists:
-                player.subsession.FEED = build_feed_template(channel_type=channel_type, use_replies_view=True)
-            tweets.loc[tweets["commented_post"] == 1, "sequence"] = 1
-        else:
-            tweets["commented_post"] = 0
-
-        tweets.loc[(tweets["sequence"] == 1) & (tweets["commented_post"] == 0), "sequence"] = np.where(
-            commented_post_exists,
-            np.nan,
-            1,
+        counts = commented.groupby(processed_feed["condition"].astype(str)).sum()
+    else:
+        counts = pd.Series({"": commented.sum()})
+    problems = [
+        (f"condition '{condition}' has" if condition else "the feed has") + f" {int(count)} posts"
+        for condition, count in counts.items()
+        if count > 1
+    ]
+    if problems:
+        raise ValueError(
+            f"Step '{step_id}': {'; '.join(problems)} marked commented_post=1. "
+            "Mark at most one post per condition."
         )
 
-        ranks = np.arange(1, len(tweets) + 1)
-        available_ranks = ranks[~np.isin(ranks, tweets["sequence"].dropna())]
-        np.random.shuffle(available_ranks)
-        missing_indices = tweets["sequence"].isnull()
-        tweets.loc[missing_indices, "sequence"] = available_ranks[: sum(missing_indices)]
 
-        tweets.sort_values(by="sequence", inplace=True)
-        tweets.reset_index(drop=True, inplace=True)
+def build_player_feed(processed_feed: pd.DataFrame, condition: Optional[str], player) -> bool:
+    """Writes one player's feed (feed_condition, feed_items_json, sequence) for this round.
 
-        # default=str covers the raw "datetime" column (pandas Timestamp objects), which isn't
-        # JSON-serializable; this mirrors the implicit str() Jinja already applies today when a
-        # template renders {{ i.datetime }} directly (see T_Item_Mass_Media.html).
-        player.feed_items_json = json.dumps(tweets.to_dict(orient="index"), default=str)
-        if "doc_id" in tweets.columns:
-            player.sequence = ", ".join(map(str, tweets["doc_id"].tolist()))
-        else:
-            player.sequence = ""
-        player.step_id = step_config["step_id"]
+    Posts with a `sequence` value keep that position; the others fill the remaining positions
+    in random order. Returns True when the player's feed has exactly one commented post, i.e.
+    it must be rendered with the replies view.
+    """
+    tweets = processed_feed.copy()
+    player.feed_condition = condition
+    if condition is not None:
+        tweets = tweets[tweets["condition"].astype(str) == condition]
+
+    commented_post_exists = False
+    if "commented_post" in tweets.columns:
+        # One reading for every check below and for uses_replies_view: "1"/1.0 -> 1, blank -> 0.
+        tweets["commented_post"] = pd.to_numeric(tweets["commented_post"], errors="coerce").fillna(0).astype(int)
+        commented_post_exists = (tweets["commented_post"] == 1).sum() == 1
+        tweets.loc[tweets["commented_post"] == 1, "sequence"] = 1
+    else:
+        tweets["commented_post"] = 0
+
+    tweets.loc[(tweets["sequence"] == 1) & (tweets["commented_post"] == 0), "sequence"] = np.where(
+        commented_post_exists,
+        np.nan,
+        1,
+    )
+
+    ranks = np.arange(1, len(tweets) + 1)
+    available_ranks = ranks[~np.isin(ranks, tweets["sequence"].dropna())]
+    np.random.shuffle(available_ranks)
+    missing_indices = tweets["sequence"].isnull()
+    tweets.loc[missing_indices, "sequence"] = available_ranks[: sum(missing_indices)]
+
+    tweets.sort_values(by="sequence", inplace=True)
+    tweets.reset_index(drop=True, inplace=True)
+
+    # default=str covers the raw "datetime" column (pandas Timestamp objects), which isn't
+    # JSON-serializable; this mirrors the implicit str() Jinja already applies today when a
+    # template renders {{ i.datetime }} directly (see T_Item_Mass_Media.html).
+    player.feed_items_json = json.dumps(tweets.to_dict(orient="index"), default=str)
+    if "doc_id" in tweets.columns:
+        player.sequence = ", ".join(map(str, tweets["doc_id"].tolist()))
+    else:
+        player.sequence = ""
+    return commented_post_exists
+
+
+def uses_replies_view(feed_items: Dict[str, Any]) -> bool:
+    """True when a stored feed has exactly one commented post (same rule as build_player_feed)."""
+    commented = [item for item in feed_items.values() if _is_one(item.get("commented_post"))]
+    return len(commented) == 1
+
+
+def _is_one(value: Any) -> bool:
+    try:
+        return float(value) == 1
+    except (TypeError, ValueError):
+        return False

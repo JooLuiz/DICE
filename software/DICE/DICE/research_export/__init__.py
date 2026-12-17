@@ -27,7 +27,7 @@ def build_tables(data: Dict[str, Any]) -> List[Table]:
         build_steps_table(data["players"], steps_index),
         build_interactions_table(data["players"], steps_index),
         build_answers_table(data["participants"], data["players"], data["responses"], steps),
-        build_posts_table(data["players"]),
+        build_posts_table(data["players"], [str(step.get("step_id")) for step in steps]),
     ]
     return tables + [build_codebook_table(tables, steps)]
 

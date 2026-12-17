@@ -80,6 +80,7 @@ def _participant_dict(participant) -> Dict[str, Any]:
         "finished": participant_vars.get("finished", ""),
         "current_page": participant._current_page_name or "",
         "completed_steps": list((participant_vars.get("journey_completed_steps") or {}).keys()),
+        "step_order": str(participant_vars.get("journey_step_order") or ""),
     }
 
 

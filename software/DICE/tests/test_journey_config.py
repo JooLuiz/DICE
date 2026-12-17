@@ -106,5 +106,25 @@ class NumberedFieldTitleTests(unittest.TestCase):
         self.assertIn("line 3", message)
 
 
+class UniqueStepIdTests(unittest.TestCase):
+    @staticmethod
+    def _resolve(steps):
+        return resolve_journey_steps({"journey_steps": steps}, max_supported_steps=6)
+
+    def test_repeated_explicit_step_id_is_rejected(self):
+        with self.assertRaises(ValueError) as raised:
+            self._resolve([{"step_id": "a"}, {"step_id": "b"}, {"step_id": "a"}])
+        self.assertIn("Step id 'a' is used by more than one step (steps 1, 3)", str(raised.exception))
+
+    def test_explicit_id_colliding_with_a_default_id_is_rejected(self):
+        # The second step has no id and defaults to step_2.
+        with self.assertRaisesRegex(ValueError, "Step id 'step_2'"):
+            self._resolve([{"step_id": "step_2"}, {}])
+
+    def test_unique_step_ids_are_accepted(self):
+        steps = self._resolve([{"step_id": "intro"}, {}, {"step_id": "outro"}])
+        self.assertEqual([step["step_id"] for step in steps], ["intro", "step_2", "outro"])
+
+
 if __name__ == "__main__":
     unittest.main()

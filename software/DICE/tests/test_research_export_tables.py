@@ -136,6 +136,26 @@ class PostsTableTests(unittest.TestCase):
         self.assertEqual(table.header, ["step_id", "feed_condition", "doc_id", "username", "sponsored"])
         self.assertEqual(table.rows, [["step_1", "A", 206, "ana", 0], ["step_1", "A", 202, "bia", 1]])
 
+    def test_shuffled_steps_follow_the_configured_order(self):
+        # p1 saw step_3 before step_2; rows still list step_2 first, whoever is read first.
+        feed2 = json.dumps({"0": {"doc_id": 2}})
+        feed3 = json.dumps({"0": {"doc_id": 3}})
+        players = [
+            make_player("p1", step_id="step_3", round_number=1, feed_items_json=feed3),
+            make_player("p1", step_id="step_2", round_number=2, feed_items_json=feed2),
+            make_player("p2", participant_id_in_session=2, step_id="step_2", round_number=1, feed_items_json=feed2),
+            make_player("p2", participant_id_in_session=2, step_id="step_3", round_number=2, feed_items_json=feed3),
+        ]
+        table = build_posts_table(players, ["step_1", "step_2", "step_3"])
+        self.assertEqual([row[0] for row in table.rows], ["step_2", "step_3"])
+
+    def test_without_step_ids_rows_follow_the_round(self):
+        players = [
+            make_player("p1", step_id="step_3", round_number=1, feed_items_json=json.dumps({"0": {"doc_id": 3}})),
+            make_player("p1", step_id="step_2", round_number=2, feed_items_json=json.dumps({"0": {"doc_id": 2}})),
+        ]
+        self.assertEqual([row[0] for row in build_posts_table(players).rows], ["step_3", "step_2"])
+
     def test_leaves_out_per_participant_and_render_columns(self):
         feed = {"0": {"doc_id": 206, "username": "ana", "sequence": 3, "color_class": "p2", "formatted_datetime": "x"}}
         table = build_posts_table([make_player(feed_items_json=json.dumps(feed))])
@@ -159,6 +179,19 @@ class BuildTablesTests(unittest.TestCase):
             for row in table.rows:
                 self.assertEqual(len(row), len(table.header), table.name)
                 self.assertFalse(any(isinstance(value, str) and value.startswith(("[{", '{"')) for value in row))
+
+
+class StepOrderColumnTests(unittest.TestCase):
+    def test_participants_table_ends_with_the_step_order(self):
+        from DICE.research_export.tables_core import build_participants_table
+
+        participants = [{"code": "p1", "label": "", "id_in_session": 1, "time_started_utc": "",
+                         "finished": True, "current_page": "", "completed_steps": [],
+                         "step_order": "step_1, step_3, step_2"}]
+        table = build_participants_table(participants, [])
+        self.assertEqual(table.header[-1], "step_order")
+        self.assertEqual(table.rows[0][-1], "step_1, step_3, step_2")
+        self.assertEqual(table.header[:-1][-1], "steps_completed")  # existing columns unchanged
 
 
 if __name__ == "__main__":

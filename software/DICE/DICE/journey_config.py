@@ -8,7 +8,8 @@ See also: software/DICE/tests/test_journey_config.py, software/DICE/settings.py.
 from typing import Any, Dict, List, Optional
 
 from .questionnaire_schema import normalize_questionnaire_questions
-from session_config_steps import build_steps_from_numbered_fields
+from .step_order import validate_shuffle_selection
+from session_config_steps import build_steps_from_numbered_fields, parse_flag
 
 
 JourneyStep = Dict[str, Any]
@@ -33,6 +34,7 @@ def _default_legacy_step(session_config: Dict[str, Any]) -> JourneyStep:
         "questionnaire_questions": session_config.get("questionnaire_questions", []),
         "prefeed_title": session_config.get("prefeed_title", ""),
         "prefeed_message": session_config.get("prefeed_message", ""),
+        "shuffle": False,
     }
 
 
@@ -41,7 +43,9 @@ def _normalize_step(raw_step: Dict[str, Any], step_index: int, session_config: D
     legacy_defaults = _default_legacy_step(session_config)
     normalized_step = dict(legacy_defaults)
     normalized_step.update(raw_step)
-    normalized_step["step_id"] = str(normalized_step.get("step_id") or f"step_{step_index + 1}")
+    # From raw_step, not the merged dict: the legacy defaults carry step_id "step_1", which would
+    # otherwise give every step without its own id the same "step_1".
+    normalized_step["step_id"] = str(raw_step.get("step_id") or f"step_{step_index + 1}")
     normalized_step["channel_type"] = str(normalized_step.get("channel_type") or legacy_defaults["channel_type"])
     normalized_step["survey_link"] = str(normalized_step.get("survey_link") or "")
     normalized_step["delimiter"] = str(normalized_step.get("delimiter") or legacy_defaults["delimiter"])
@@ -54,6 +58,8 @@ def _normalize_step(raw_step: Dict[str, Any], step_index: int, session_config: D
     # Optional text for the page shown before this step's feed; both blank means no page.
     normalized_step["prefeed_title"] = str(normalized_step.get("prefeed_title") or "").strip()
     normalized_step["prefeed_message"] = str(normalized_step.get("prefeed_message") or "").strip()
+    # Marked steps swap positions at random with the other marked steps (DICE/step_order.py).
+    normalized_step["shuffle"] = parse_flag(normalized_step.get("shuffle"))
     normalized_step["questionnaire_questions"] = normalize_questionnaire_questions(
         raw_questions=normalized_step.get("questionnaire_questions"),
         step_id=normalized_step["step_id"],
@@ -84,10 +90,31 @@ def resolve_journey_steps(session_config: Dict[str, Any], max_supported_steps: i
             f"Increase max_journey_steps or reduce journey_steps."
         )
 
-    return [
+    normalized_steps = [
         _normalize_step(raw_step=step, step_index=step_index, session_config=session_config)
         for step_index, step in enumerate(configured_steps)
     ]
+    _validate_unique_step_ids(normalized_steps)
+    validate_shuffle_selection(normalized_steps)
+    return normalized_steps
+
+
+def _validate_unique_step_ids(steps: List[JourneyStep]) -> None:
+    """Raises ValueError when two steps share a step_id.
+
+    Callback tokens, completed steps and the research export are keyed by step_id, so a repeated
+    id would mix two steps' data. Checks ids after defaults (step_N) are filled in.
+    """
+    positions: Dict[str, List[int]] = {}
+    for step_number, step in enumerate(steps, start=1):
+        positions.setdefault(step["step_id"], []).append(step_number)
+    for step_id, step_numbers in positions.items():
+        if len(step_numbers) > 1:
+            listed = ", ".join(str(number) for number in step_numbers)
+            raise ValueError(
+                f"Step id '{step_id}' is used by more than one step (steps {listed}). "
+                "Give every step in journey_steps its own step_id."
+            )
 
 
 def get_or_create_journey_steps(session, max_supported_steps: int) -> List[JourneyStep]:

@@ -10,7 +10,8 @@ def _player(steps, round_number=1, language="en"):
         config={"language": language},
         vars={"journey_steps_resolved": steps},
     )
-    return SimpleNamespace(session=session, round_number=round_number)
+    participant = SimpleNamespace(vars={})  # no stored step order: listed order
+    return SimpleNamespace(session=session, round_number=round_number, participant=participant)
 
 
 def _feed_step(**extra):

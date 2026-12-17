@@ -23,6 +23,14 @@ fields of another type are never submitted.
         </select>
       </div>
 
+      <div class="mb-2 form-check">
+        <label class="form-check-label">
+          <input type="checkbox" class="form-check-input" data-field="shuffle" value="1">
+          <b>Shuffle this step's position</b>
+        </label>
+        <div class="session-field-help">{{ field_help.step_shuffle }}</div>
+      </div>
+
       <div class="mb-2" data-part="feed" data-optional>
         <label class="col-form-label"><b>Pre-feed title (optional)</b></label>
         <input type="text" class="form-control" data-field="prefeed_title"

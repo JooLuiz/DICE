@@ -9,7 +9,7 @@
  * The number of .journey-initial spans is the step limit (MAX_CONFIGURABLE_JOURNEY_STEPS).
  *
  * Exposes window.DiceJourneySteps:
- *   validate(configName) -> list of plain-language problems
+ *   validate(configName) -> list of plain-language problems (incl. exactly one shuffled step)
  *   fillUnusedFields(configName, formData) -> sets '' for every step field not being posted
  */
 (function () {
@@ -19,6 +19,9 @@
         'feed_csv_url', 'survey_link', 'questionnaire_json', 'questionnaire_title',
         'prefeed_title', 'prefeed_message',
     ];
+    // Same text as DICE/step_order.py ONE_SHUFFLED_STEP_MESSAGE (server-side check).
+    const ONE_SHUFFLED_STEP_MESSAGE = "Only one step is marked 'Shuffle this step's position'. " +
+        'Mark two or more steps to shuffle them among themselves, or none to keep the order as listed.';
     const PARTS_BY_TYPE = {
         feed_questions: ['feed', 'questions'],
         feed_survey: ['feed', 'survey'],
@@ -45,6 +48,8 @@
                 title: span.dataset.title || '',
                 prefeedTitle: span.dataset.prefeedTitle || '',
                 prefeedMessage: span.dataset.prefeedMessage || '',
+                // Same rule as session_config_steps.parse_flag.
+                shuffle: ['1', 'true', 'yes', 'on'].indexOf((span.dataset.shuffle || '').trim().toLowerCase()) !== -1,
             };
         });
     }
@@ -80,7 +85,9 @@
         slot.querySelector('.journey-slot-number').textContent = String(slotNumber);
         slot.querySelectorAll('[data-field]').forEach(function (input) {
             input.name = configName + '.step_' + slotNumber + '_' + input.dataset.field;
-            input.value = values[input.dataset.field] || '';
+            // An unchecked box is not posted, which oTree saves as False.
+            if (input.type === 'checkbox') input.checked = Boolean(initial.shuffle);
+            else input.value = values[input.dataset.field] || '';
         });
         const typeSelect = slot.querySelector('.journey-step-type');
         typeSelect.value = inferType(initial);
@@ -105,7 +112,9 @@
         initialSlots.forEach(function (initial, index) {
             if (initial.feed || initial.survey || initial.questions) lastUsed = index + 1;
         });
-        const empty = { feed: '', survey: '', questions: '', title: '', prefeedTitle: '', prefeedMessage: '' };
+        const empty = {
+            feed: '', survey: '', questions: '', title: '', prefeedTitle: '', prefeedMessage: '', shuffle: false,
+        };
         for (let n = 1; n <= Math.max(1, lastUsed); n++) {
             list.appendChild(buildSlot(configName, n, initialSlots[n - 1] || empty));
         }
@@ -155,6 +164,9 @@
             }
         });
         if (slots.length === 0) problems.push('Add at least one journey step.');
+        if (container.querySelectorAll('.journey-slot [data-field="shuffle"]:checked').length === 1) {
+            problems.push(ONE_SHUFFLED_STEP_MESSAGE);
+        }
         return problems;
     }
 

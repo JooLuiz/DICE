@@ -5,23 +5,19 @@ from otree.api import *
 import wide_export_columns  # noqa: F401  installs the wide-CSV step column order on import
 
 from .dynamic_rooms import DynamicRoom  # noqa: F401  registers dynamic room metadata with oTree
-from .feed_data import prepare_feed_for_round
+from .feed_assignment import clear_feed_cache, prepare_feeds_for_round
+from .feed_data import build_feed_template, uses_replies_view
 from .journey_config import (
     get_or_create_journey_steps,
-    get_step_config_for_round,
     is_active_round,
     is_last_active_round,
 )
-from .questionnaire_bridge import (
-    bridge_js_vars,
-    build_survey_link,
-    callback_is_valid,
-    mark_step_completion,
-)
-from .questionnaire_models import feed_round_export_suffix, questionnaire_response_export_rows
+from .export_custom import custom_export  # noqa: F401  oTree looks up custom_export on this module
 from .pages_questionnaire import E_Questionnaire
 from .pages_prefeed import C_PreFeed
+from .pages_redirect import D_Redirect
 from .player_round_identity import assign_round_identity
+from .step_order import assign_step_orders, step_config_for_player
 from .ui_strings import (
     get_consent_default_template,
     get_debrief_context,
@@ -58,8 +54,14 @@ class C(BaseConstants):
 
 
 class Subsession(BaseSubsession):
-    feed_conditions = models.StringField(doc="indicates the feed condition a player is randomly assigned to")
-    FEED = models.StringField(doc="")
+    feed_conditions = models.StringField(
+        doc="all feed conditions of the feeds shown in this round (across steps when steps are shuffled); "
+        "each player's own condition is player.feed_condition",
+    )
+    FEED = models.StringField(
+        doc="feed template of this round; exact only when every participant is on the same step "
+        "(no shuffled steps). Pages pick the template per player.",
+    )
 
 
 class Group(BaseGroup):
@@ -119,28 +121,32 @@ class Player(BasePlayer):
 
 
 def _step_config(player: Player):
-    return get_step_config_for_round(
-        session=player.session,
-        round_number=player.round_number,
-        max_supported_steps=C.NUM_ROUNDS,
-    )
+    """Returns the step this player's participant sees in this round (their own step order)."""
+    steps = get_or_create_journey_steps(session=player.session, max_supported_steps=C.NUM_ROUNDS)
+    return step_config_for_player(player, steps)
 
 
 # FUNCTIONS -----
 def creating_session(subsession: Subsession):
-    get_or_create_journey_steps(session=subsession.session, max_supported_steps=C.NUM_ROUNDS)
-    step_config = get_step_config_for_round(
-        session=subsession.session,
-        round_number=subsession.round_number,
-        max_supported_steps=C.NUM_ROUNDS,
-    )
-    if step_config is not None:
-        for player in subsession.get_players():
-            assign_round_identity(player, step_config)
-    if step_config is None or not step_config.get("data_path"):
-        subsession.FEED = ""
-        return
-    prepare_feed_for_round(subsession=subsession, step_config=step_config)
+    session_code = subsession.session.code
+    try:
+        steps = get_or_create_journey_steps(session=subsession.session, max_supported_steps=C.NUM_ROUNDS)
+        players = subsession.get_players()
+        if subsession.round_number == 1:
+            # oTree calls creating_session round by round after creating every player, so each
+            # participant's step order exists before any later round is prepared.
+            clear_feed_cache(session_code)
+            assign_step_orders(players, steps)
+        for player in players:
+            assign_round_identity(player, step_config_for_player(player, steps))
+        prepare_feeds_for_round(subsession=subsession, steps=steps)
+    except BaseException:
+        # Creation is aborted: drop this session's cached feeds, they will never be used.
+        clear_feed_cache(session_code)
+        raise
+    if subsession.round_number == C.NUM_ROUNDS:
+        # Last creating_session call (oTree runs every round, active or not).
+        clear_feed_cache(session_code)
 
 
 # PAGES
@@ -232,8 +238,14 @@ class C_Feed(Page):
             context["feed_end_seen_text"] = context["ui"]["feed_seen_posts_short"]
         elif channel_type == "Generic":
             context["feed_end_submit_id"] = "submitButton"
+        feed_items = json.loads(player.feed_items_json)
         context.update(
-            tweets=json.loads(player.feed_items_json),
+            # Per player: participants in the same round may be on different (shuffled) steps.
+            feed_template=build_feed_template(
+                channel_type=channel_type,
+                use_replies_view=uses_replies_view(feed_items),
+            ),
+            tweets=feed_items,
             topics=step_config.get("topics", player.session.config["topics"]),
             search_term=step_config.get("search_term", player.session.config["search_term"]),
             label_available=label_available,
@@ -251,68 +263,8 @@ class C_Feed(Page):
 
     @staticmethod
     def before_next_page(player, timeout_happened):
-        player.participant.finished = True
+        # participant.finished is set on D_Debrief, the end of the study, not after a feed.
         assign_round_identity(player, _step_config(player))
-
-
-class D_Redirect(Page):
-    form_model = "player"
-    form_fields = ["questionnaire_completion_mode", "callback_step_id", "callback_token", "callback_received"]
-
-    @staticmethod
-    def is_displayed(player):
-        if not is_active_round(player.session, player.round_number, C.NUM_ROUNDS):
-            return False
-        step_config = _step_config(player) or {}
-        if step_config.get("questionnaire_mode", "external") != "external":
-            return False
-        return len(step_config.get("survey_link", "")) > 0
-
-    @staticmethod
-    def vars_for_template(player: Player):
-        step_config = _step_config(player) or {}
-        context = get_template_context(player.session.config.get("language", "en"))
-        context.update(
-            survey_link=build_survey_link(player=player, step_config=step_config),
-            step_id=step_config.get("step_id", ""),
-        )
-        return context
-
-    @staticmethod
-    def js_vars(player):
-        step_config = _step_config(player) or {}
-        return bridge_js_vars(player=player, step_config=step_config)
-
-    @staticmethod
-    def before_next_page(player, timeout_happened):
-        step_config = _step_config(player) or {}
-        step_id = step_config.get("step_id", "")
-
-        callback_received = player.callback_received == "1"
-        callback_valid = False
-        completion_mode = player.questionnaire_completion_mode or "manual_fallback"
-
-        if callback_received:
-            callback_valid = callback_is_valid(
-                player=player,
-                expected_step_id=step_id,
-                callback_step_id=player.callback_step_id,
-                callback_token=player.callback_token,
-            )
-            if callback_valid:
-                completion_mode = "auto_callback"
-            elif completion_mode != "manual_fallback":
-                completion_mode = "manual_fallback"
-
-        player.callback_valid = callback_valid
-        player.questionnaire_completion_mode = completion_mode
-        assign_round_identity(player, step_config)
-        mark_step_completion(
-            player=player,
-            step_id=step_id,
-            completion_mode=completion_mode,
-            callback_valid=callback_valid,
-        )
 
 
 class D_Debrief(Page):
@@ -325,61 +277,10 @@ class D_Debrief(Page):
 
     @staticmethod
     def vars_for_template(player: Player):
+        # D_Debrief is the terminal page of the last active round: reaching it ends the study,
+        # whatever mix of feed, external survey and in-system questionnaire the steps use.
+        player.participant.finished = True
         return get_debrief_context(player)
 
 
 page_sequence = [A_Intro, B_Briefing, C_PreFeed, C_Feed, D_Redirect, E_Questionnaire, D_Debrief]
-
-
-def custom_export(players):
-    yield [
-        "session",
-        "participant_code",
-        "participant_label",
-        "participant_in_session",
-        "condition",
-        "item_sequence",
-        "scroll_sequence",
-        "item_dwell_time_seconds",
-        "likes",
-        "replies",
-        "reposts",
-        "promoted_clicks",
-        "round_number",
-        "step_id",
-        "questionnaire_completion_mode",
-        "callback_valid",
-        "record_type",
-        "question_id",
-        "question_prompt",
-        "question_type",
-        "answer_value",
-    ]
-
-    for player in players:
-        participant = player.participant
-        session = player.session
-        if not is_active_round(session, player.round_number, C.NUM_ROUNDS):
-            continue
-
-        base_row = [
-            session.code,
-            participant.code,
-            participant.label,
-            player.id_in_group,
-            player.feed_condition,
-            player.sequence,
-            player.scroll_sequence,
-            player.viewport_data,
-            player.likes_data,
-            player.replies_data,
-            player.reposts_data,
-            player.promoted_post_clicks,
-            player.round_number,
-            player.step_id,
-            player.questionnaire_completion_mode,
-            player.callback_valid,
-        ]
-        yield base_row + feed_round_export_suffix()
-        for response_row in questionnaire_response_export_rows(player):
-            yield base_row + response_row

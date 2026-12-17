@@ -71,6 +71,8 @@ SESSION_CONFIG_DEFAULTS = dict(
 
 Notes:
 - If `journey_steps` is empty, DICE falls back to the previous single-step behavior from legacy keys (`channel_type`, `data_path`, `survey_link`, etc.).
+- Every step needs its own `step_id` (a step without one gets `step_N`, N being its position). A session with a repeated `step_id` is rejected.
+- In a feed CSV, mark at most one post per condition with `commented_post=1` (it is pinned to the top in the replies view). A feed with more is rejected when the session is created.
 - Platforms that support callback redirects can return to DICE automatically using the configured return parameter.
 - For platforms that do not support fully automatic callbacks (common with Google Forms), participants can still continue with the manual fallback button shown on the bridge page.
 
@@ -91,6 +93,34 @@ dict(
     prefeed_message="<p>Scroll through the posts as you normally would.</p>",
 ),
 ```
+
+### Shuffling Step Order (optional, per step)
+
+Steps can be shown in a different random order for each participant. Mark a step with
+`shuffle=True` (on the `/sessions` form: **Shuffle this step's position**). Marked steps swap
+positions at random among the positions of the other marked steps. Unmarked steps always stay
+at their own number. The order is drawn once per participant when the session is created, in
+the same way as feed posts without a fixed `sequence`. A step moves with its pre-feed page and
+its questionnaire.
+
+```python
+journey_steps=[
+    dict(step_id="step_1", data_path="...step_1.csv"),                # always first
+    dict(step_id="step_2", data_path="...step_2.csv", shuffle=True),  # steps 2-4 in random order
+    dict(step_id="step_3", data_path="...step_3.csv", shuffle=True),
+    dict(step_id="step_4", data_path="...step_4.csv", shuffle=True),
+],
+```
+
+Notes:
+- Mark two or more steps, or none. A session with exactly one marked step is rejected, because
+  that step could never move.
+- A participant keeps the same condition position in every step, wherever the step lands.
+- The order each participant saw is exported as `step_order` (e.g. `step_1, step_3, step_2, step_4`):
+  - the last column of the custom export
+  - the last column of the `participants` table in the research xlsx/zip
+  - `participant.journey_step_order` in oTree's wide CSV
+- `round_number` in the exports is the position at which the participant saw that step.
 
 ### In-System Questionnaires (optional, per step)
 

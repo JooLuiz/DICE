@@ -3,7 +3,7 @@
 Replaces the per-participant `feed_items_json` copies in the raw export.
 """
 import json
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 from .parsing import as_number, doc_key
 from .table import Table
@@ -26,7 +26,13 @@ EXCLUDED_POST_COLUMNS = {
 }
 
 
-def build_posts_table(players: List[Dict[str, Any]]) -> Table:
+def build_posts_table(players: List[Dict[str, Any]], step_ids: Sequence[str] = ()) -> Table:
+    """Returns one row per step x condition x post, steps in configured order (step_ids).
+
+    With shuffled steps a step runs in different rounds for different participants, so rows are
+    ordered by the step's configured position; steps missing from step_ids fall back to round.
+    """
+    step_rank = {step_id: index for index, step_id in enumerate(step_ids)}
     seen: set = set()
     extra_columns: List[str] = []
     records: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
@@ -43,7 +49,12 @@ def build_posts_table(players: List[Dict[str, Any]]) -> Table:
             )
 
     # Stable sort: within a step and condition, posts keep the order they were first seen.
-    records.sort(key=lambda record: (record[0]["round_number"], str(record[0].get("feed_condition") or "")))
+    records.sort(
+        key=lambda record: (
+            step_rank.get(str(record[0].get("step_id") or ""), len(step_rank) + record[0]["round_number"]),
+            str(record[0].get("feed_condition") or ""),
+        )
+    )
     rows = []
     for player, item in records:
         row = [player.get("step_id") or "", player.get("feed_condition") or "", as_number(item.get("doc_id"))]

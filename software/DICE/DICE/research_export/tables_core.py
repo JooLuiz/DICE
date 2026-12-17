@@ -15,6 +15,7 @@ PARTICIPANT_COLUMNS = [
     "touch_capability",
     "screen_resolution",
     "steps_completed",
+    "step_order",
 ]
 
 STEP_COLUMNS = [
@@ -49,6 +50,7 @@ def build_participants_table(participants: List[Dict[str, Any]], players: List[D
                 as_flag(device.get("touch_capability")),
                 device.get("screen_resolution") or "",
                 len(participant.get("completed_steps") or []),
+                participant.get("step_order") or "",
             ]
         )
     return Table("participants", list(PARTICIPANT_COLUMNS), rows)
